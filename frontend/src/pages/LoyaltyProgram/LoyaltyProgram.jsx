@@ -1,6 +1,6 @@
 // src/pages/LoyaltyProgram/LoyaltyProgram.jsx
 import React, { useState, useEffect } from 'react';
-import { fetchLoyalty, addLoyalty } from './loyaltyApi';
+import { fetchLoyalty, addLoyalty, updateLoyalty } from './loyaltyApi';
 import {
   Box,
   Typography,
@@ -50,6 +50,7 @@ import {
   Refresh,
   Download,
   Search,
+  Add,
   Edit,
   Visibility,
   Share,
@@ -84,33 +85,58 @@ import {
   Legend,
 } from 'recharts';
 
+const loyaltyPalette = {
+  bg: '#f5f7fb',
+  panel: '#ffffff',
+  panelSoft: '#f7f9fc',
+  panelBorder: '#e6e9f2',
+  textPrimary: '#1b1f3b',
+  textSecondary: '#6b7394',
+  textMuted: '#9aa3bd',
+  brand: '#2d5bff',
+  brandSoft: '#e9efff',
+  accentGreen: '#2ac17e',
+  accentOrange: '#ff8a4c',
+  accentRed: '#e04f5f',
+  accentBlue: '#2aa7ff',
+};
+
 // Loyalty Metric Card Component
-const LoyaltyMetricCard = ({ title, value, change, icon, color = 'primary', subtitle }) => (
-  <Card sx={{ height: '100%' }}>
+const LoyaltyMetricCard = ({ title, value, change, icon, color = loyaltyPalette.brand, subtitle }) => (
+  <Card
+    sx={{
+      height: '100%',
+      background: loyaltyPalette.panel,
+      border: `1px solid ${loyaltyPalette.panelBorder}`,
+      boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+    }}
+  >
     <CardContent>
       <Box display="flex" alignItems="center" justifyContent="space-between">
         <Box>
-          <Typography color="textSecondary" gutterBottom variant="body2">
+          <Typography sx={{ color: loyaltyPalette.textSecondary }} gutterBottom variant="body2">
             {title}
           </Typography>
-          <Typography variant="h4" component="h2">
+          <Typography variant="h4" component="h2" sx={{ fontWeight: 600, color }}>
             {value}
           </Typography>
           {subtitle && (
-            <Typography variant="body2" color="textSecondary">
+            <Typography variant="body2" sx={{ color: loyaltyPalette.textMuted }}>
               {subtitle}
             </Typography>
           )}
           <Box display="flex" alignItems="center" mt={1}>
             {change > 0 ? (
-              <TrendingUp color="success" fontSize="small" />
+              <TrendingUp fontSize="small" sx={{ color: loyaltyPalette.accentGreen }} />
             ) : (
-              <TrendingDown color="error" fontSize="small" />
+              <TrendingDown fontSize="small" sx={{ color: loyaltyPalette.accentRed }} />
             )}
             <Typography
               variant="body2"
-              color={change > 0 ? 'success.main' : 'error.main'}
-              sx={{ ml: 0.5 }}
+              sx={{
+                ml: 0.5,
+                color: change > 0 ? loyaltyPalette.accentGreen : loyaltyPalette.accentRed,
+              }}
             >
               {Math.abs(change)}%
             </Typography>
@@ -118,12 +144,13 @@ const LoyaltyMetricCard = ({ title, value, change, icon, color = 'primary', subt
         </Box>
         <Box
           sx={{
-            backgroundColor: `${color}.light`,
+            backgroundColor: `${color}1a`,
             borderRadius: '50%',
             p: 1,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            color,
           }}
         >
           {icon}
@@ -137,30 +164,30 @@ const LoyaltyMetricCard = ({ title, value, change, icon, color = 'primary', subt
 const CustomerRow = ({ customer, onView, onEdit }) => {
   const getTierColor = (tier) => {
     switch (tier) {
-      case 'Platinum': return 'primary';
-      case 'Gold': return 'warning';
-      case 'Silver': return 'info';
-      case 'Bronze': return 'default';
+      case 'Platinum': return loyaltyPalette.brand;
+      case 'Gold': return loyaltyPalette.accentOrange;
+      case 'Silver': return loyaltyPalette.accentBlue;
+      case 'Bronze': return loyaltyPalette.textMuted;
       default: return 'default';
     }
   };
 
   const getEngagementColor = (level) => {
-    if (level >= 80) return 'success';
-    if (level >= 60) return 'warning';
-    return 'error';
+    if (level >= 80) return loyaltyPalette.accentGreen;
+    if (level >= 60) return loyaltyPalette.accentOrange;
+    return loyaltyPalette.accentRed;
   };
 
   return (
     <TableRow hover>
       <TableCell>
         <Box display="flex" alignItems="center">
-          <Avatar sx={{ mr: 2, bgcolor: getTierColor(customer.tier) + '.main' }}>
+          <Avatar sx={{ mr: 2, bgcolor: getTierColor(customer.tier) }}>
             {customer.name.charAt(0)}
           </Avatar>
           <Box>
             <Typography variant="subtitle2">{customer.name}</Typography>
-            <Typography variant="caption" color="textSecondary">
+            <Typography variant="caption" sx={{ color: loyaltyPalette.textMuted }}>
               Member since {customer.joinDate}
             </Typography>
           </Box>
@@ -169,14 +196,18 @@ const CustomerRow = ({ customer, onView, onEdit }) => {
       <TableCell>
         <Chip
           label={customer.tier}
-          color={getTierColor(customer.tier)}
+          sx={{
+            backgroundColor: `${getTierColor(customer.tier)}1a`,
+            color: getTierColor(customer.tier),
+            fontWeight: 600,
+          }}
           size="small"
           icon={<WorkspacePremium />}
         />
       </TableCell>
       <TableCell align="right">
         <Typography variant="subtitle2">{customer.points.toLocaleString()}</Typography>
-        <Typography variant="caption" color="textSecondary">
+        <Typography variant="caption" sx={{ color: loyaltyPalette.textMuted }}>
           points
         </Typography>
       </TableCell>
@@ -186,7 +217,7 @@ const CustomerRow = ({ customer, onView, onEdit }) => {
             variant="determinate"
             value={customer.engagementLevel}
             size={40}
-            color={getEngagementColor(customer.engagementLevel)}
+            sx={{ color: getEngagementColor(customer.engagementLevel) }}
           />
           <Typography variant="caption" sx={{ ml: 1 }}>
             {customer.engagementLevel}%
@@ -196,10 +227,10 @@ const CustomerRow = ({ customer, onView, onEdit }) => {
       <TableCell align="right">{customer.totalSpent.toLocaleString()}</TableCell>
       <TableCell align="center">{customer.achievements}</TableCell>
       <TableCell>
-        <IconButton onClick={() => onView(customer)} size="small">
+        <IconButton onClick={() => onView(customer)} size="small" sx={{ color: loyaltyPalette.textMuted }}>
           <Visibility />
         </IconButton>
-        <IconButton onClick={() => onEdit(customer)} size="small">
+        <IconButton onClick={() => onEdit(customer)} size="small" sx={{ color: loyaltyPalette.brand }}>
           <Edit />
         </IconButton>
       </TableCell>
@@ -221,7 +252,15 @@ const SpinWheel = ({ onSpin, isSpinning }) => {
   ];
 
   return (
-    <Card sx={{ textAlign: 'center', p: 3 }}>
+    <Card
+      sx={{
+        textAlign: 'center',
+        p: 3,
+        background: loyaltyPalette.panel,
+        border: `1px solid ${loyaltyPalette.panelBorder}`,
+        boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+      }}
+    >
       <Typography variant="h6" gutterBottom>
         Daily Spin Wheel
       </Typography>
@@ -230,7 +269,7 @@ const SpinWheel = ({ onSpin, isSpinning }) => {
           width: 200,
           height: 200,
           borderRadius: '50%',
-          border: '8px solid #0071ce',
+          border: `8px solid ${loyaltyPalette.brand}`,
           margin: '0 auto 20px',
           position: 'relative',
           background: `conic-gradient(${prizes.map((prize, index) =>
@@ -266,7 +305,7 @@ const SpinWheel = ({ onSpin, isSpinning }) => {
             height: 0,
             borderLeft: '10px solid transparent',
             borderRight: '10px solid transparent',
-            borderTop: '20px solid #0071ce',
+            borderTop: `20px solid ${loyaltyPalette.brand}`,
             zIndex: 3,
           }}
         />
@@ -277,6 +316,7 @@ const SpinWheel = ({ onSpin, isSpinning }) => {
         disabled={isSpinning}
         startIcon={<Casino />}
         size="large"
+        sx={{ background: loyaltyPalette.brand }}
       >
         {isSpinning ? 'Spinning...' : 'Spin Now!'}
       </Button>
@@ -291,14 +331,15 @@ const AchievementBadge = ({ achievement, earned = false }) => (
       p: 2,
       textAlign: 'center',
       opacity: earned ? 1 : 0.5,
-      border: earned ? '2px solid gold' : '1px solid #ddd',
+      border: earned ? `2px solid ${loyaltyPalette.accentOrange}` : `1px solid ${loyaltyPalette.panelBorder}`,
+      background: loyaltyPalette.panel,
     }}
   >
     <Avatar
       sx={{
         width: 60,
         height: 60,
-        bgcolor: earned ? 'gold' : 'grey.300',
+        bgcolor: earned ? loyaltyPalette.accentOrange : loyaltyPalette.panelSoft,
         margin: '0 auto 10px',
       }}
     >
@@ -307,15 +348,19 @@ const AchievementBadge = ({ achievement, earned = false }) => (
     <Typography variant="subtitle2" gutterBottom>
       {achievement.name}
     </Typography>
-    <Typography variant="caption" color="textSecondary">
+    <Typography variant="caption" sx={{ color: loyaltyPalette.textMuted }}>
       {achievement.description}
     </Typography>
     {earned && (
       <Chip
         label="Earned"
-        color="success"
         size="small"
-        sx={{ mt: 1 }}
+        sx={{
+          mt: 1,
+          background: 'rgba(42,193,126,0.15)',
+          color: loyaltyPalette.accentGreen,
+          fontWeight: 600,
+        }}
       />
     )}
   </Card>
@@ -343,6 +388,10 @@ function LoyaltyProgram() {
   const [tierFilter, setTierFilter] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogMode, setDialogMode] = useState('add');
+  const [dialogData, setDialogData] = useState(null);
+  const [dialogLoading, setDialogLoading] = useState(false);
 
   const [loyaltyData, setLoyaltyData] = useState(null);
   const [error, setError] = useState(null);
@@ -370,6 +419,21 @@ function LoyaltyProgram() {
     // eslint-disable-next-line
   }, []);
 
+  useEffect(() => {
+    const draftRaw = sessionStorage.getItem('draft_loyalty');
+    if (!draftRaw) return;
+    try {
+      const draft = JSON.parse(draftRaw);
+      setDialogData(draft);
+      setDialogMode('add');
+      setDialogOpen(true);
+    } catch (err) {
+      console.error('Failed to parse loyalty draft', err);
+    } finally {
+      sessionStorage.removeItem('draft_loyalty');
+    }
+  }, []);
+
   const handleRefreshData = () => {
     loadLoyaltyData();
   };
@@ -388,7 +452,39 @@ function LoyaltyProgram() {
   };
 
   const handleEditCustomer = (customer) => {
-    console.log('Edit customer:', customer);
+    setDialogData(customer);
+    setDialogMode('edit');
+    setDialogOpen(true);
+  };
+
+  const handleAddCustomer = () => {
+    setDialogData(null);
+    setDialogMode('add');
+    setDialogOpen(true);
+  };
+
+  const handleDialogClose = () => {
+    setDialogOpen(false);
+    setDialogData(null);
+    setDialogMode('add');
+  };
+
+  const handleDialogSave = async (form) => {
+    setDialogLoading(true);
+    setError(null);
+    try {
+      if (dialogMode === 'edit' && dialogData && (dialogData._id || dialogData.id)) {
+        await updateLoyalty(dialogData._id || dialogData.id, form);
+      } else {
+        await addLoyalty(form);
+      }
+      await loadLoyaltyData();
+      handleDialogClose();
+    } catch (err) {
+      setError('Failed to save loyalty data');
+    } finally {
+      setDialogLoading(false);
+    }
   };
 
   const filteredCustomers = loyaltyData && loyaltyData.customers
@@ -408,22 +504,43 @@ function LoyaltyProgram() {
   const alerts = loyaltyData?.alerts || [];
 
   return (
-    <Box>
+    <Box
+      sx={{
+        minHeight: '100%',
+        background: loyaltyPalette.bg,
+        color: loyaltyPalette.textPrimary,
+        borderRadius: 3,
+        p: { xs: 2, md: 3 },
+        '& .MuiTypography-root': { color: loyaltyPalette.textPrimary },
+      }}
+    >
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
         <Typography variant="h4" gutterBottom>
           Loyalty Gaming Program
         </Typography>
         <Box display="flex" gap={2}>
           <Tooltip title="Refresh Data">
-            <IconButton onClick={handleRefreshData} disabled={isLoading}>
+            <IconButton onClick={handleRefreshData} disabled={isLoading} sx={{ color: loyaltyPalette.textSecondary }}>
               <Refresh />
             </IconButton>
           </Tooltip>
-          <Button variant="outlined" startIcon={<Download />}>
+          <Button
+            variant="outlined"
+            startIcon={<Download />}
+            sx={{ color: loyaltyPalette.brand, borderColor: loyaltyPalette.brandSoft }}
+          >
             Export Report
           </Button>
-          <Button variant="contained" startIcon={<GiftIcon />}>  {/* ✅ Fixed: Using GiftIcon */}
+          <Button variant="contained" startIcon={<GiftIcon />} sx={{ background: loyaltyPalette.brand }}>
             Create Campaign
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<Add />}
+            onClick={handleAddCustomer}
+            sx={{ background: loyaltyPalette.brand }}
+          >
+            Add Customer
           </Button>
         </Box>
       </Box>
@@ -444,7 +561,17 @@ function LoyaltyProgram() {
                 label={alert.action}
                 size="small"
                 clickable
-                color={alert.type === 'warning' ? 'warning' : 'primary'}
+                sx={{
+                  background:
+                    alert.type === 'warning'
+                      ? 'rgba(255,138,76,0.15)'
+                      : loyaltyPalette.brandSoft,
+                  color:
+                    alert.type === 'warning'
+                      ? loyaltyPalette.accentOrange
+                      : loyaltyPalette.brand,
+                  fontWeight: 600,
+                }}
               />
             }
             sx={{ mb: 1 }}
@@ -462,7 +589,7 @@ function LoyaltyProgram() {
             value={(metrics.totalMembers != null ? metrics.totalMembers : 0).toLocaleString()}
             change={changes.members != null ? changes.members : 0}
             icon={<People />}
-            color="primary"
+            color={loyaltyPalette.brand}
             subtitle="Registered users"
           />
         </Grid>
@@ -472,7 +599,7 @@ function LoyaltyProgram() {
             value={(metrics.activeMembers != null ? metrics.activeMembers : 0).toLocaleString()}
             change={changes.active != null ? changes.active : 0}
             icon={<TrendingUp />}
-            color="success"
+            color={loyaltyPalette.accentGreen}
             subtitle="Last 30 days"
           />
         </Grid>
@@ -482,7 +609,7 @@ function LoyaltyProgram() {
             value={(metrics.avgPointsPerMember != null ? metrics.avgPointsPerMember : 0).toLocaleString()}
             change={changes.points != null ? changes.points : 0}
             icon={<Stars />}
-            color="info"
+            color={loyaltyPalette.accentBlue}
             subtitle="Per member"
           />
         </Grid>
@@ -492,16 +619,33 @@ function LoyaltyProgram() {
             value={`${metrics.redemptionRate}%`}
             change={changes.redemption}
             icon={<CardGiftcard />}
-            color="secondary"
+            color={loyaltyPalette.accentOrange}
             subtitle="Points redeemed"
           />
         </Grid>
       </Grid>
 
       {/* Tabs Section */}
-      <Paper sx={{ width: '100%' }}>
-        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Tabs value={tabValue} onChange={handleTabChange}>
+      <Paper
+        sx={{
+          width: '100%',
+          background: loyaltyPalette.panel,
+          border: `1px solid ${loyaltyPalette.panelBorder}`,
+          boxShadow: '0 16px 30px rgba(20, 34, 74, 0.08)',
+        }}
+      >
+        <Box sx={{ borderBottom: `1px solid ${loyaltyPalette.panelBorder}` }}>
+          <Tabs
+            value={tabValue}
+            onChange={handleTabChange}
+            textColor="primary"
+            indicatorColor="primary"
+            sx={{
+              '& .MuiTabs-indicator': { backgroundColor: loyaltyPalette.brand },
+              '& .MuiTab-root': { color: loyaltyPalette.textSecondary, fontWeight: 600 },
+              '& .Mui-selected': { color: loyaltyPalette.brand },
+            }}
+          >
             <Tab label="Member Dashboard" />
             <Tab label="Gaming Features" />
             <Tab label="Analytics" />
@@ -520,18 +664,32 @@ function LoyaltyProgram() {
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Search />
+                    <Search sx={{ color: loyaltyPalette.textMuted }} />
                   </InputAdornment>
                 ),
               }}
-              sx={{ minWidth: 300 }}
+              sx={{
+                minWidth: 300,
+                '& .MuiInputBase-root': {
+                  background: loyaltyPalette.panel,
+                  color: loyaltyPalette.textPrimary,
+                  borderRadius: 2,
+                  boxShadow: '0 8px 20px rgba(20, 34, 74, 0.08)',
+                },
+              }}
             />
             <FormControl size="small" sx={{ minWidth: 150 }}>
-              <InputLabel>Tier</InputLabel>
+              <InputLabel sx={{ color: loyaltyPalette.textSecondary }}>Tier</InputLabel>
               <Select
                 value={tierFilter}
                 onChange={(e) => setTierFilter(e.target.value)}
                 label="Tier"
+                sx={{
+                  background: loyaltyPalette.panelSoft,
+                  color: loyaltyPalette.textPrimary,
+                  '& .MuiSelect-icon': { color: loyaltyPalette.textMuted },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: loyaltyPalette.panelBorder },
+                }}
               >
                 <MenuItem value="">All Tiers</MenuItem>
                 <MenuItem value="Platinum">Platinum</MenuItem>
@@ -542,17 +700,26 @@ function LoyaltyProgram() {
             </FormControl>
           </Box>
 
-          <TableContainer>
+          <TableContainer
+            component={Paper}
+            sx={{
+              background: loyaltyPalette.panel,
+              border: `1px solid ${loyaltyPalette.panelBorder}`,
+              boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+              '& .MuiTableCell-body': { color: loyaltyPalette.textPrimary },
+              '& .MuiTableRow-root:hover': { backgroundColor: loyaltyPalette.panelSoft },
+            }}
+          >
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Member</TableCell>
-                  <TableCell>Tier</TableCell>
-                  <TableCell align="right">Points</TableCell>
-                  <TableCell align="center">Engagement</TableCell>
-                  <TableCell align="right">Total Spent</TableCell>
-                  <TableCell align="center">Achievements</TableCell>
-                  <TableCell>Actions</TableCell>
+                  <TableCell sx={{ color: loyaltyPalette.textSecondary }}>Member</TableCell>
+                  <TableCell sx={{ color: loyaltyPalette.textSecondary }}>Tier</TableCell>
+                  <TableCell align="right" sx={{ color: loyaltyPalette.textSecondary }}>Points</TableCell>
+                  <TableCell align="center" sx={{ color: loyaltyPalette.textSecondary }}>Engagement</TableCell>
+                  <TableCell align="right" sx={{ color: loyaltyPalette.textSecondary }}>Total Spent</TableCell>
+                  <TableCell align="center" sx={{ color: loyaltyPalette.textSecondary }}>Achievements</TableCell>
+                  <TableCell sx={{ color: loyaltyPalette.textSecondary }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -576,16 +743,31 @@ function LoyaltyProgram() {
               <SpinWheel onSpin={handleSpin} isSpinning={isSpinning} />
             </Grid>
             <Grid item xs={12} md={4}>
-              <Card sx={{ p: 3, textAlign: 'center' }}>
+              <Card
+                sx={{
+                  p: 3,
+                  textAlign: 'center',
+                  background: loyaltyPalette.panel,
+                  border: `1px solid ${loyaltyPalette.panelBorder}`,
+                  boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+                }}
+              >
                 <Typography variant="h6" gutterBottom>
                   Daily Check-in
                 </Typography>
                 <Box sx={{ mb: 2 }}>
-                  <Avatar sx={{ width: 80, height: 80, bgcolor: 'success.main', margin: '0 auto' }}>
+                  <Avatar
+                    sx={{
+                      width: 80,
+                      height: 80,
+                      bgcolor: loyaltyPalette.accentGreen,
+                      margin: '0 auto',
+                    }}
+                  >
                     <Celebration fontSize="large" />
                   </Avatar>
                 </Box>
-                <Typography variant="body2" color="textSecondary" gutterBottom>
+                <Typography variant="body2" sx={{ color: loyaltyPalette.textSecondary }} gutterBottom>
                   Check in daily to earn bonus points!
                 </Typography>
                 <LinearProgress
@@ -596,13 +778,21 @@ function LoyaltyProgram() {
                 <Typography variant="caption" display="block" gutterBottom>
                   6/10 days this month
                 </Typography>
-                <Button variant="contained" fullWidth>
+                <Button variant="contained" fullWidth sx={{ background: loyaltyPalette.brand }}>
                   Check In (+50 points)
                 </Button>
               </Card>
             </Grid>
             <Grid item xs={12} md={4}>
-              <Card sx={{ p: 3, textAlign: 'center' }}>
+              <Card
+                sx={{
+                  p: 3,
+                  textAlign: 'center',
+                  background: loyaltyPalette.panel,
+                  border: `1px solid ${loyaltyPalette.panelBorder}`,
+                  boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+                }}
+              >
                 <Typography variant="h6" gutterBottom>
                   Scratch Card
                 </Typography>
@@ -610,7 +800,7 @@ function LoyaltyProgram() {
                   sx={{
                     width: 150,
                     height: 100,
-                    bgcolor: 'gold',
+                    bgcolor: loyaltyPalette.accentOrange,
                     borderRadius: 2,
                     margin: '0 auto 20px',
                     display: 'flex',
@@ -618,7 +808,7 @@ function LoyaltyProgram() {
                     justifyContent: 'center',
                     cursor: 'pointer',
                     '&:hover': {
-                      bgcolor: 'goldenrod',
+                      bgcolor: '#d97706',
                     },
                   }}
                 >
@@ -626,10 +816,10 @@ function LoyaltyProgram() {
                     SCRATCH
                   </Typography>
                 </Box>
-                <Typography variant="body2" color="textSecondary" gutterBottom>
+                <Typography variant="body2" sx={{ color: loyaltyPalette.textSecondary }} gutterBottom>
                   Scratch to reveal your prize!
                 </Typography>
-                <Button variant="outlined" fullWidth>
+                <Button variant="outlined" fullWidth sx={{ color: loyaltyPalette.brand, borderColor: loyaltyPalette.brandSoft }}>
                   Get Scratch Card (100 points)
                 </Button>
               </Card>
@@ -648,11 +838,18 @@ function LoyaltyProgram() {
               { title: 'Social Butterfly', description: 'Share 3 products on social media', progress: 33, reward: '300 points' },
             ].map((challenge, index) => (
               <Grid item xs={12} md={4} key={index}>
-                <Card sx={{ p: 2 }}>
+                <Card
+                  sx={{
+                    p: 2,
+                    background: loyaltyPalette.panel,
+                    border: `1px solid ${loyaltyPalette.panelBorder}`,
+                    boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+                  }}
+                >
                   <Typography variant="subtitle1" gutterBottom>
                     {challenge.title}
                   </Typography>
-                  <Typography variant="body2" color="textSecondary" gutterBottom>
+                  <Typography variant="body2" sx={{ color: loyaltyPalette.textSecondary }} gutterBottom>
                     {challenge.description}
                   </Typography>
                   <LinearProgress
@@ -664,7 +861,11 @@ function LoyaltyProgram() {
                     <Typography variant="caption">
                       {challenge.progress}% complete
                     </Typography>
-                    <Chip label={challenge.reward} size="small" color="primary" />
+                    <Chip
+                      label={challenge.reward}
+                      size="small"
+                      sx={{ background: loyaltyPalette.brandSoft, color: loyaltyPalette.brand, fontWeight: 600 }}
+                    />
                   </Box>
                 </Card>
               </Grid>
@@ -676,45 +877,45 @@ function LoyaltyProgram() {
         <TabPanel value={tabValue} index={2}>
           <Grid container spacing={3}>
             <Grid item xs={12} md={8}>
-              <Typography variant="h6" gutterBottom>
+              <Typography variant="h6" gutterBottom sx={{ color: loyaltyPalette.brand }}>
                 Engagement Trends
               </Typography>
               <ResponsiveContainer width="100%" height={400}>
                 <AreaChart data={engagementTrends}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#edf0f7" />
+                  <XAxis dataKey="month" stroke={loyaltyPalette.textMuted} />
+                  <YAxis stroke={loyaltyPalette.textMuted} />
                   <RechartsTooltip />
                   <Legend />
                   <Area
                     type="monotone"
                     dataKey="logins"
                     stackId="1"
-                    stroke="#0071ce"
-                    fill="#0071ce"
+                    stroke={loyaltyPalette.brand}
+                    fill={loyaltyPalette.brand}
                     name="Daily Logins"
                   />
                   <Area
                     type="monotone"
                     dataKey="purchases"
                     stackId="1"
-                    stroke="#ffc220"
-                    fill="#ffc220"
+                    stroke={loyaltyPalette.accentOrange}
+                    fill={loyaltyPalette.accentOrange}
                     name="Purchases"
                   />
                   <Area
                     type="monotone"
                     dataKey="points"
                     stackId="2"
-                    stroke="#4caf50"
-                    fill="#4caf50"
+                    stroke={loyaltyPalette.accentGreen}
+                    fill={loyaltyPalette.accentGreen}
                     name="Points Earned"
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </Grid>
             <Grid item xs={12} md={4}>
-              <Typography variant="h6" gutterBottom>
+              <Typography variant="h6" gutterBottom sx={{ color: loyaltyPalette.brand }}>
                 Tier Distribution
               </Typography>
               <ResponsiveContainer width="100%" height={400}>
@@ -741,7 +942,7 @@ function LoyaltyProgram() {
 
         {/* Tab 4: Achievements */}
         <TabPanel value={tabValue} index={3}>
-          <Typography variant="h6" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{ color: loyaltyPalette.brand }}>
             Available Achievements
           </Typography>
           <Grid container spacing={3}>
@@ -758,18 +959,26 @@ function LoyaltyProgram() {
 
         {/* Tab 5: Leaderboard */}
         <TabPanel value={tabValue} index={4}>
-          <Typography variant="h6" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{ color: loyaltyPalette.brand }}>
             Top Members This Month
           </Typography>
-          <TableContainer>
+          <TableContainer
+            component={Paper}
+            sx={{
+              background: loyaltyPalette.panel,
+              border: `1px solid ${loyaltyPalette.panelBorder}`,
+              boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+              '& .MuiTableCell-body': { color: loyaltyPalette.textPrimary },
+            }}
+          >
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell align="center">Rank</TableCell>
-                  <TableCell>Member</TableCell>
-                  <TableCell>Tier</TableCell>
-                  <TableCell align="right">Points</TableCell>
-                  <TableCell align="center">Badge</TableCell>
+                  <TableCell align="center" sx={{ color: loyaltyPalette.textSecondary }}>Rank</TableCell>
+                  <TableCell sx={{ color: loyaltyPalette.textSecondary }}>Member</TableCell>
+                  <TableCell sx={{ color: loyaltyPalette.textSecondary }}>Tier</TableCell>
+                  <TableCell align="right" sx={{ color: loyaltyPalette.textSecondary }}>Points</TableCell>
+                  <TableCell align="center" sx={{ color: loyaltyPalette.textSecondary }}>Badge</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -788,7 +997,7 @@ function LoyaltyProgram() {
                     </TableCell>
                     <TableCell>
                       <Box display="flex" alignItems="center">
-                        <Avatar sx={{ mr: 2 }}>
+                        <Avatar sx={{ mr: 2, bgcolor: loyaltyPalette.brandSoft, color: loyaltyPalette.brand }}>
                           {member.name.charAt(0)}
                         </Avatar>
                         {member.name}
@@ -797,7 +1006,17 @@ function LoyaltyProgram() {
                     <TableCell>
                       <Chip
                         label={member.tier}
-                        color={member.tier === 'Platinum' ? 'primary' : 'default'}
+                        sx={{
+                          backgroundColor:
+                            member.tier === 'Platinum'
+                              ? loyaltyPalette.brandSoft
+                              : loyaltyPalette.panelSoft,
+                          color:
+                            member.tier === 'Platinum'
+                              ? loyaltyPalette.brand
+                              : loyaltyPalette.textSecondary,
+                          fontWeight: 600,
+                        }}
                         size="small"
                       />
                     </TableCell>
@@ -806,7 +1025,7 @@ function LoyaltyProgram() {
                     </TableCell>
                     <TableCell align="center">
                       {member.rank <= 3 && (
-                        <EmojiEvents sx={{ color: 'gold' }} />
+                        <EmojiEvents sx={{ color: loyaltyPalette.accentOrange }} />
                       )}
                     </TableCell>
                   </TableRow>
@@ -816,7 +1035,90 @@ function LoyaltyProgram() {
           </TableContainer>
         </TabPanel>
       </Paper>
+
+      <CustomerDialog
+        open={dialogOpen}
+        onClose={handleDialogClose}
+        onSave={handleDialogSave}
+        initialData={dialogData}
+        loading={dialogLoading}
+        mode={dialogMode}
+      />
     </Box>
+  );
+}
+
+function CustomerDialog({ open, onClose, onSave, initialData, loading, mode }) {
+  const [form, setForm] = useState({
+    name: '',
+    tier: 'Bronze',
+    points: '',
+    engagementLevel: '',
+    joinDate: '',
+    totalSpent: '',
+    achievements: '',
+  });
+
+  useEffect(() => {
+    if (initialData) {
+      setForm({
+        name: '',
+        tier: 'Bronze',
+        points: '',
+        engagementLevel: '',
+        joinDate: '',
+        totalSpent: '',
+        achievements: '',
+        ...initialData,
+      });
+    } else {
+      setForm({
+        name: '',
+        tier: 'Bronze',
+        points: '',
+        engagementLevel: '',
+        joinDate: '',
+        totalSpent: '',
+        achievements: '',
+      });
+    }
+  }, [initialData, open]);
+
+  const handleChange = (field) => (event) => {
+    setForm((prev) => ({ ...prev, [field]: event.target.value }));
+  };
+
+  const handleSave = () => {
+    onSave(form);
+  };
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>{mode === 'edit' ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
+      <DialogContent>
+        <TextField label="Name" value={form.name} onChange={handleChange('name')} fullWidth margin="normal" />
+        <FormControl fullWidth margin="normal">
+          <InputLabel>Tier</InputLabel>
+          <Select value={form.tier} onChange={handleChange('tier')} label="Tier">
+            <MenuItem value="Bronze">Bronze</MenuItem>
+            <MenuItem value="Silver">Silver</MenuItem>
+            <MenuItem value="Gold">Gold</MenuItem>
+            <MenuItem value="Platinum">Platinum</MenuItem>
+          </Select>
+        </FormControl>
+        <TextField label="Points" value={form.points} onChange={handleChange('points')} type="number" fullWidth margin="normal" />
+        <TextField label="Engagement Level" value={form.engagementLevel} onChange={handleChange('engagementLevel')} type="number" fullWidth margin="normal" />
+        <TextField label="Join Date" value={form.joinDate} onChange={handleChange('joinDate')} fullWidth margin="normal" />
+        <TextField label="Total Spent" value={form.totalSpent} onChange={handleChange('totalSpent')} type="number" fullWidth margin="normal" />
+        <TextField label="Achievements" value={form.achievements} onChange={handleChange('achievements')} fullWidth margin="normal" />
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={handleSave} variant="contained" disabled={loading}>
+          {mode === 'edit' ? 'Save' : 'Add'}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }
 

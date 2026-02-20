@@ -18,6 +18,7 @@ import {
   Badge,
   Divider,
   ListItemButton,
+  Button,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -41,14 +42,40 @@ const menuItems = [
   { text: 'Suppliers', icon: <BusinessIcon />, path: '/suppliers' },
   { text: 'Dynamic Pricing', icon: <LocalOfferIcon />, path: '/pricing' },
   { text: 'Loyalty Program', icon: <StarsIcon />, path: '/loyalty' },
+  { text: 'Profile', icon: <AccountCircle />, path: '/profile' },
 ];
 
 function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
+  const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);
   const [user, setUser] = useState({ name: 'Admin User' }); // Local state instead of Redux
   const navigate = useNavigate();
   const location = useLocation();
+
+  const notifications = [
+    {
+      id: 'alert-1',
+      title: 'Low Stock Alert',
+      detail: '12 items below reorder point',
+      time: '5m ago',
+      tone: 'warning',
+    },
+    {
+      id: 'alert-2',
+      title: 'Pricing Sync Complete',
+      detail: 'Dynamic pricing updated for 24 SKUs',
+      time: '32m ago',
+      tone: 'success',
+    },
+    {
+      id: 'alert-3',
+      title: 'Supplier Review Due',
+      detail: '3 suppliers awaiting quarterly review',
+      time: '2h ago',
+      tone: 'info',
+    },
+  ];
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
@@ -60,6 +87,19 @@ function Layout() {
 
   const handleMenuClose = () => {
     setAnchorEl(null);
+  };
+
+  const handleNotificationsOpen = (event) => {
+    setNotificationAnchorEl(event.currentTarget);
+  };
+
+  const handleNotificationsClose = () => {
+    setNotificationAnchorEl(null);
+  };
+
+  const handleProfileOpen = () => {
+    navigate('/profile');
+    handleMenuClose();
   };
 
   const handleLogout = () => {
@@ -128,11 +168,71 @@ function Layout() {
           <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
             Supply Chain & Loyalty Platform
           </Typography>
-          <IconButton color="inherit">
+          <IconButton color="inherit" onClick={handleNotificationsOpen}>
             <Badge badgeContent={4} color="secondary">
               <NotificationsIcon />
             </Badge>
           </IconButton>
+          <Menu
+            anchorEl={notificationAnchorEl}
+            open={Boolean(notificationAnchorEl)}
+            onClose={handleNotificationsClose}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+            PaperProps={{
+              sx: {
+                width: 320,
+                p: 1.5,
+                borderRadius: 2,
+                boxShadow: '0 12px 30px rgba(20, 34, 74, 0.18)',
+              },
+            }}
+          >
+            <Box display="flex" justifyContent="space-between" alignItems="center" px={1} pb={1}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                Notifications
+              </Typography>
+              <Button size="small" onClick={handleNotificationsClose}>
+                Mark all read
+              </Button>
+            </Box>
+            <Divider sx={{ mb: 1 }} />
+            {notifications.map((item) => (
+              <MenuItem key={item.id} sx={{ alignItems: 'flex-start', gap: 1.5, borderRadius: 1.5 }}>
+                <Box
+                  sx={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: '50%',
+                    mt: 0.9,
+                    bgcolor:
+                      item.tone === 'warning'
+                        ? '#ff8a4c'
+                        : item.tone === 'success'
+                          ? '#2ac17e'
+                          : '#2d5bff',
+                  }}
+                />
+                <Box>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {item.title}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                    {item.detail}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+                    {item.time}
+                  </Typography>
+                </Box>
+              </MenuItem>
+            ))}
+            <Divider sx={{ mt: 1 }} />
+            <Box px={1} pt={1}>
+              <Button fullWidth variant="outlined" size="small" onClick={handleNotificationsClose}>
+                View all notifications
+              </Button>
+            </Box>
+          </Menu>
           <IconButton
             size="large"
             aria-label="account of current user"
@@ -160,7 +260,7 @@ function Layout() {
             open={Boolean(anchorEl)}
             onClose={handleMenuClose}
           >
-            <MenuItem onClick={handleMenuClose}>
+            <MenuItem onClick={handleProfileOpen}>
               <AccountCircle sx={{ mr: 1 }} />
               Profile
             </MenuItem>

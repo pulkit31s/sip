@@ -76,29 +76,54 @@ import {
 } from 'recharts';
 import { fetchSuppliers, addSupplier, updateSupplier, deleteSupplier } from './supplierApi';
 
+const supplierPalette = {
+  bg: '#f5f7fb',
+  panel: '#ffffff',
+  panelSoft: '#f7f9fc',
+  panelBorder: '#e6e9f2',
+  textPrimary: '#1b1f3b',
+  textSecondary: '#6b7394',
+  textMuted: '#9aa3bd',
+  brand: '#2d5bff',
+  brandSoft: '#e9efff',
+  accentGreen: '#2ac17e',
+  accentOrange: '#ff8a4c',
+  accentRed: '#e04f5f',
+  accentBlue: '#2aa7ff',
+};
+
 // SupplierMetricCard component
 function SupplierMetricCard({ title, value, change, icon, color, subtitle }) {
   return (
-    <Card>
+    <Card
+      sx={{
+        background: supplierPalette.panel,
+        border: `1px solid ${supplierPalette.panelBorder}`,
+        boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+      }}
+    >
       <CardContent>
         <Box display="flex" alignItems="center" mb={1}>
-          <Box mr={2}>{icon}</Box>
+          <Box mr={2} sx={{ color: color }}>{icon}</Box>
           <Box>
-            <Typography variant="subtitle2" color="textSecondary">
+            <Typography variant="subtitle2" sx={{ color: supplierPalette.textSecondary }}>
               {title}
             </Typography>
-            <Typography variant="h5" color={color + ".main"}>
+            <Typography variant="h5" sx={{ color, fontWeight: 600 }}>
               {value}
             </Typography>
           </Box>
         </Box>
         {subtitle && (
-          <Typography variant="caption" color="textSecondary">
+          <Typography variant="caption" sx={{ color: supplierPalette.textMuted }}>
             {subtitle}
           </Typography>
         )}
         {change !== undefined && (
-          <Typography variant="caption" color={change >= 0 ? "success.main" : "error.main"}>
+          <Typography
+            variant="caption"
+            sx={{ color: change >= 0 ? supplierPalette.accentGreen : supplierPalette.accentRed }}
+          >
             {change >= 0 ? "+" : ""}{change}
           </Typography>
         )}
@@ -110,16 +135,16 @@ function SupplierMetricCard({ title, value, change, icon, color, subtitle }) {
 // Supplier Row Component
 const SupplierRow = ({ supplier, onEdit, onView, onDelete }) => {
   const getPerformanceColor = (score) => {
-    if (score >= 90) return 'success';
-    if (score >= 75) return 'warning';
-    return 'error';
+    if (score >= 90) return supplierPalette.accentGreen;
+    if (score >= 75) return supplierPalette.accentOrange;
+    return supplierPalette.accentRed;
   };
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'Active': return 'success';
-      case 'Under Review': return 'warning';
-      case 'Suspended': return 'error';
+      case 'Active': return supplierPalette.accentGreen;
+      case 'Under Review': return supplierPalette.accentOrange;
+      case 'Suspended': return supplierPalette.accentRed;
       default: return 'default';
     }
   };
@@ -128,12 +153,12 @@ const SupplierRow = ({ supplier, onEdit, onView, onDelete }) => {
     <TableRow hover>
       <TableCell>
         <Box display="flex" alignItems="center">
-          <Avatar sx={{ mr: 2, bgcolor: 'primary.main' }}>
+          <Avatar sx={{ mr: 2, bgcolor: supplierPalette.brand }}>
             {supplier.name.charAt(0)}
           </Avatar>
           <Box>
             <Typography variant="subtitle2">{supplier.name}</Typography>
-            <Typography variant="caption" color="textSecondary">
+            <Typography variant="caption" sx={{ color: supplierPalette.textMuted }}>
               {supplier.category}
             </Typography>
           </Box>
@@ -148,14 +173,22 @@ const SupplierRow = ({ supplier, onEdit, onView, onDelete }) => {
       <TableCell align="center">
         <Chip
           label={`${supplier.onTimeDelivery}%`}
-          color={getPerformanceColor(supplier.onTimeDelivery)}
+          sx={{
+            backgroundColor: `${getPerformanceColor(supplier.onTimeDelivery)}1a`,
+            color: getPerformanceColor(supplier.onTimeDelivery),
+            fontWeight: 600,
+          }}
           size="small"
         />
       </TableCell>
       <TableCell align="center">
         <Chip
           label={`${supplier.qualityScore}%`}
-          color={getPerformanceColor(supplier.qualityScore)}
+          sx={{
+            backgroundColor: `${getPerformanceColor(supplier.qualityScore)}1a`,
+            color: getPerformanceColor(supplier.qualityScore),
+            fontWeight: 600,
+          }}
           size="small"
         />
       </TableCell>
@@ -163,18 +196,22 @@ const SupplierRow = ({ supplier, onEdit, onView, onDelete }) => {
       <TableCell>
         <Chip
           label={supplier.status}
-          color={getStatusColor(supplier.status)}
+          sx={{
+            backgroundColor: `${getStatusColor(supplier.status)}1a`,
+            color: getStatusColor(supplier.status),
+            fontWeight: 600,
+          }}
           size="small"
         />
       </TableCell>
       <TableCell>
-        <IconButton onClick={() => onView(supplier)} size="small">
+        <IconButton onClick={() => onView(supplier)} size="small" sx={{ color: supplierPalette.textMuted }}>
           <Visibility />
         </IconButton>
-        <IconButton onClick={() => onEdit(supplier)} size="small">
+        <IconButton onClick={() => onEdit(supplier)} size="small" sx={{ color: supplierPalette.brand }}>
           <Edit />
         </IconButton>
-        <IconButton onClick={() => onDelete(supplier)} size="small" color="error">
+        <IconButton onClick={() => onDelete(supplier)} size="small" sx={{ color: supplierPalette.accentRed }}>
           <Delete />
         </IconButton>
       </TableCell>
@@ -190,7 +227,7 @@ const SupplierDetailsDialog = ({ open, onClose, supplier }) => {
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>
         <Box display="flex" alignItems="center">
-          <Avatar sx={{ mr: 2, bgcolor: 'primary.main' }}>
+          <Avatar sx={{ mr: 2, bgcolor: supplierPalette.brand }}>
             {supplier.name.charAt(0)}
           </Avatar>
           {supplier.name}
@@ -274,6 +311,8 @@ function SupplierPerformance() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editData, setEditData] = useState(null);
   const [dialogLoading, setDialogLoading] = useState(false);
+  const [dialogMode, setDialogMode] = useState('add');
+  const [draftSupplier, setDraftSupplier] = useState(null);
 
   const [supplierData, setSupplierData] = useState({
     metrics: {
@@ -419,6 +458,22 @@ function SupplierPerformance() {
     // eslint-disable-next-line
   }, []);
 
+  useEffect(() => {
+    const draftRaw = sessionStorage.getItem('draft_supplier');
+    if (!draftRaw) return;
+    try {
+      const draft = JSON.parse(draftRaw);
+      setDraftSupplier(draft);
+      setDialogMode('add');
+      setEditData(null);
+      setDialogOpen(true);
+    } catch (err) {
+      console.error('Failed to parse supplier draft', err);
+    } finally {
+      sessionStorage.removeItem('draft_supplier');
+    }
+  }, []);
+
   const handleRefreshData = () => {
     loadSupplierData();
   };
@@ -431,6 +486,15 @@ function SupplierPerformance() {
 
   const handleEditSupplier = (supplier) => {
     setEditData(supplier);
+    setDialogMode('edit');
+    setDraftSupplier(null);
+    setDialogOpen(true);
+  };
+
+  const handleAddSupplier = () => {
+    setEditData(null);
+    setDialogMode('add');
+    setDraftSupplier(null);
     setDialogOpen(true);
   };
 
@@ -450,19 +514,23 @@ function SupplierPerformance() {
   const handleDialogClose = () => {
     setDialogOpen(false);
     setEditData(null);
+    setDraftSupplier(null);
+    setDialogMode('add');
   };
 
   const handleDialogSave = async (form) => {
     setDialogLoading(true);
     setError(null);
     try {
-      if (editData && (editData._id || editData.id)) {
+      if (dialogMode === 'edit' && editData && (editData._id || editData.id)) {
         await updateSupplier(editData._id || editData.id, form);
       } else {
         await addSupplier(form);
       }
       setDialogOpen(false);
       setEditData(null);
+      setDraftSupplier(null);
+      setDialogMode('add');
       await loadSupplierData();
     } catch (err) {
       setError('Failed to save supplier data');
@@ -489,21 +557,39 @@ function SupplierPerformance() {
   const alerts = supplierData?.alerts || [];
 
   return (
-    <Box>
+    <Box
+      sx={{
+        minHeight: '100%',
+        background: supplierPalette.bg,
+        color: supplierPalette.textPrimary,
+        borderRadius: 3,
+        p: { xs: 2, md: 3 },
+        '& .MuiTypography-root': { color: supplierPalette.textPrimary },
+      }}
+    >
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
         <Typography variant="h4" gutterBottom>
           Supplier Performance Management
         </Typography>
         <Box display="flex" gap={2}>
           <Tooltip title="Refresh Data">
-            <IconButton onClick={handleRefreshData} disabled={isLoading}>
+            <IconButton onClick={handleRefreshData} disabled={isLoading} sx={{ color: supplierPalette.textSecondary }}>
               <Refresh />
             </IconButton>
           </Tooltip>
-          <Button variant="outlined" startIcon={<Download />}>
+          <Button
+            variant="outlined"
+            startIcon={<Download />}
+            sx={{ color: supplierPalette.brand, borderColor: supplierPalette.brandSoft }}
+          >
             Export Report
           </Button>
-          <Button variant="contained" startIcon={<Add />}>
+          <Button
+            variant="contained"
+            startIcon={<Add />}
+            onClick={handleAddSupplier}
+            sx={{ background: supplierPalette.brand }}
+          >
             Add Supplier
           </Button>
         </Box>
@@ -525,7 +611,21 @@ function SupplierPerformance() {
                 label={alert.action}
                 size="small"
                 clickable
-                color={alert.type === 'error' ? 'error' : 'primary'}
+                sx={{
+                  background:
+                    alert.type === 'error'
+                      ? 'rgba(224,79,95,0.15)'
+                      : alert.type === 'warning'
+                        ? 'rgba(255,138,76,0.15)'
+                        : supplierPalette.brandSoft,
+                  color:
+                    alert.type === 'error'
+                      ? supplierPalette.accentRed
+                      : alert.type === 'warning'
+                        ? supplierPalette.accentOrange
+                        : supplierPalette.brand,
+                  fontWeight: 600,
+                }}
               />
             }
             sx={{ mb: 1 }}
@@ -543,7 +643,7 @@ function SupplierPerformance() {
             value={metrics.totalSuppliers}
             change={changes.suppliers}
             icon={<Business />}
-            color="primary"
+            color={supplierPalette.brand}
             subtitle="Registered suppliers"
           />
         </Grid>
@@ -553,7 +653,7 @@ function SupplierPerformance() {
             value={metrics.activeSuppliers}
             change={changes.active}
             icon={<CheckCircle />}
-            color="success"
+            color={supplierPalette.accentGreen}
             subtitle="Currently active"
           />
         </Grid>
@@ -563,7 +663,7 @@ function SupplierPerformance() {
             value={`${metrics.avgDeliveryTime} days`}
             change={changes.delivery}
             icon={<LocalShipping />}
-            color="info"
+            color={supplierPalette.accentBlue}
             subtitle="Average lead time"
           />
         </Grid>
@@ -573,16 +673,33 @@ function SupplierPerformance() {
             value={`${metrics.avgQualityScore?.toFixed ? metrics.avgQualityScore.toFixed(1) : metrics.avgQualityScore}%`}
             change={changes.quality}
             icon={<Star />}
-            color="secondary"
+            color={supplierPalette.accentOrange}
             subtitle="Overall quality"
           />
         </Grid>
       </Grid>
 
       {/* Tabs Section */}
-      <Paper sx={{ width: '100%' }}>
-        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Tabs value={tabValue} onChange={handleTabChange}>
+      <Paper
+        sx={{
+          width: '100%',
+          background: supplierPalette.panel,
+          border: `1px solid ${supplierPalette.panelBorder}`,
+          boxShadow: '0 16px 30px rgba(20, 34, 74, 0.08)',
+        }}
+      >
+        <Box sx={{ borderBottom: `1px solid ${supplierPalette.panelBorder}` }}>
+          <Tabs
+            value={tabValue}
+            onChange={handleTabChange}
+            textColor="primary"
+            indicatorColor="primary"
+            sx={{
+              '& .MuiTabs-indicator': { backgroundColor: supplierPalette.brand },
+              '& .MuiTab-root': { color: supplierPalette.textSecondary, fontWeight: 600 },
+              '& .Mui-selected': { color: supplierPalette.brand },
+            }}
+          >
             <Tab label="Supplier Directory" />
             <Tab label="Performance Trends" />
             <Tab label="Risk Assessment" />
@@ -600,18 +717,32 @@ function SupplierPerformance() {
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Search />
+                    <Search sx={{ color: supplierPalette.textMuted }} />
                   </InputAdornment>
                 ),
               }}
-              sx={{ minWidth: 300 }}
+              sx={{
+                minWidth: 300,
+                '& .MuiInputBase-root': {
+                  background: supplierPalette.panel,
+                  color: supplierPalette.textPrimary,
+                  borderRadius: 2,
+                  boxShadow: '0 8px 20px rgba(20, 34, 74, 0.08)',
+                },
+              }}
             />
             <FormControl size="small" sx={{ minWidth: 150 }}>
-              <InputLabel>Category</InputLabel>
+              <InputLabel sx={{ color: supplierPalette.textSecondary }}>Category</InputLabel>
               <Select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 label="Category"
+                sx={{
+                  background: supplierPalette.panelSoft,
+                  color: supplierPalette.textPrimary,
+                  '& .MuiSelect-icon': { color: supplierPalette.textMuted },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: supplierPalette.panelBorder },
+                }}
               >
                 <MenuItem value="">All Categories</MenuItem>
                 <MenuItem value="Electronics">Electronics</MenuItem>
@@ -621,11 +752,17 @@ function SupplierPerformance() {
               </Select>
             </FormControl>
             <FormControl size="small" sx={{ minWidth: 150 }}>
-              <InputLabel>Status</InputLabel>
+              <InputLabel sx={{ color: supplierPalette.textSecondary }}>Status</InputLabel>
               <Select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 label="Status"
+                sx={{
+                  background: supplierPalette.panelSoft,
+                  color: supplierPalette.textPrimary,
+                  '& .MuiSelect-icon': { color: supplierPalette.textMuted },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: supplierPalette.panelBorder },
+                }}
               >
                 <MenuItem value="">All Status</MenuItem>
                 <MenuItem value="Active">Active</MenuItem>
@@ -635,17 +772,26 @@ function SupplierPerformance() {
             </FormControl>
           </Box>
 
-          <TableContainer>
+          <TableContainer
+            component={Paper}
+            sx={{
+              background: supplierPalette.panel,
+              border: `1px solid ${supplierPalette.panelBorder}`,
+              boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+              '& .MuiTableCell-body': { color: supplierPalette.textPrimary },
+              '& .MuiTableRow-root:hover': { backgroundColor: supplierPalette.panelSoft },
+            }}
+          >
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Supplier</TableCell>
-                  <TableCell>Rating</TableCell>
-                  <TableCell align="center">On-Time Delivery</TableCell>
-                  <TableCell align="center">Quality Score</TableCell>
-                  <TableCell align="right">Total Orders</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Actions</TableCell>
+                  <TableCell sx={{ color: supplierPalette.textSecondary }}>Supplier</TableCell>
+                  <TableCell sx={{ color: supplierPalette.textSecondary }}>Rating</TableCell>
+                  <TableCell align="center" sx={{ color: supplierPalette.textSecondary }}>On-Time Delivery</TableCell>
+                  <TableCell align="center" sx={{ color: supplierPalette.textSecondary }}>Quality Score</TableCell>
+                  <TableCell align="right" sx={{ color: supplierPalette.textSecondary }}>Total Orders</TableCell>
+                  <TableCell sx={{ color: supplierPalette.textSecondary }}>Status</TableCell>
+                  <TableCell sx={{ color: supplierPalette.textSecondary }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -663,8 +809,9 @@ function SupplierPerformance() {
                   open={dialogOpen}
                   onClose={handleDialogClose}
                   onSave={handleDialogSave}
-                  initialData={editData}
+                  initialData={draftSupplier || editData}
                   loading={dialogLoading}
+                  mode={dialogMode}
                 />
               </TableBody>
             </Table>
@@ -673,34 +820,34 @@ function SupplierPerformance() {
 
         {/* Tab 2: Performance Trends */}
         <TabPanel value={tabValue} index={1}>
-          <Typography variant="h6" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{ color: supplierPalette.brand }}>
             Supplier Performance Trends
           </Typography>
           <ResponsiveContainer width="100%" height={400}>
             <LineChart data={performanceTrends}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
+              <CartesianGrid strokeDasharray="3 3" stroke="#edf0f7" />
+              <XAxis dataKey="month" stroke={supplierPalette.textMuted} />
+              <YAxis stroke={supplierPalette.textMuted} />
               <RechartsTooltip />
               <Legend />
               <Line
                 type="monotone"
                 dataKey="onTime"
-                stroke="#0071ce"
+                stroke={supplierPalette.brand}
                 strokeWidth={2}
                 name="On-Time Delivery %"
               />
               <Line
                 type="monotone"
                 dataKey="quality"
-                stroke="#ffc220"
+                stroke={supplierPalette.accentOrange}
                 strokeWidth={2}
                 name="Quality Score %"
               />
               <Line
                 type="monotone"
                 dataKey="cost"
-                stroke="#4caf50"
+                stroke={supplierPalette.accentGreen}
                 strokeWidth={2}
                 name="Cost Efficiency %"
               />
@@ -710,17 +857,25 @@ function SupplierPerformance() {
 
         {/* Tab 3: Risk Assessment */}
         <TabPanel value={tabValue} index={2}>
-          <Typography variant="h6" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{ color: supplierPalette.brand }}>
             Supplier Risk Assessment
           </Typography>
-          <TableContainer>
+          <TableContainer
+            component={Paper}
+            sx={{
+              background: supplierPalette.panel,
+              border: `1px solid ${supplierPalette.panelBorder}`,
+              boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+              '& .MuiTableCell-body': { color: supplierPalette.textPrimary },
+            }}
+          >
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Supplier</TableCell>
-                  <TableCell align="center">Risk Level</TableCell>
-                  <TableCell align="center">Risk Score</TableCell>
-                  <TableCell align="center">Performance</TableCell>
+                  <TableCell sx={{ color: supplierPalette.textSecondary }}>Supplier</TableCell>
+                  <TableCell align="center" sx={{ color: supplierPalette.textSecondary }}>Risk Level</TableCell>
+                  <TableCell align="center" sx={{ color: supplierPalette.textSecondary }}>Risk Score</TableCell>
+                  <TableCell align="center" sx={{ color: supplierPalette.textSecondary }}>Performance</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -730,10 +885,21 @@ function SupplierPerformance() {
                     <TableCell align="center">
                       <Chip
                         label={item.risk}
-                        color={
-                          item.risk === 'Low' ? 'success' :
-                            item.risk === 'Medium' ? 'warning' : 'error'
-                        }
+                        sx={{
+                          backgroundColor:
+                            item.risk === 'Low'
+                              ? 'rgba(42,193,126,0.15)'
+                              : item.risk === 'Medium'
+                                ? 'rgba(255,138,76,0.15)'
+                                : 'rgba(224,79,95,0.15)',
+                          color:
+                            item.risk === 'Low'
+                              ? supplierPalette.accentGreen
+                              : item.risk === 'Medium'
+                                ? supplierPalette.accentOrange
+                                : supplierPalette.accentRed,
+                          fontWeight: 600,
+                        }}
                         size="small"
                       />
                     </TableCell>
@@ -743,10 +909,7 @@ function SupplierPerformance() {
                         variant="determinate"
                         value={item.score}
                         sx={{ width: 100 }}
-                        color={
-                          item.score >= 90 ? 'success' :
-                            item.score >= 75 ? 'warning' : 'error'
-                        }
+                        color={undefined}
                       />
                     </TableCell>
                   </TableRow>
@@ -760,7 +923,7 @@ function SupplierPerformance() {
         <TabPanel value={tabValue} index={3}>
           <Grid container spacing={3}>
             <Grid item xs={12} md={6}>
-              <Typography variant="h6" gutterBottom>
+              <Typography variant="h6" gutterBottom sx={{ color: supplierPalette.brand }}>
                 Suppliers by Category
               </Typography>
               <ResponsiveContainer width="100%" height={300}>
@@ -783,16 +946,16 @@ function SupplierPerformance() {
               </ResponsiveContainer>
             </Grid>
             <Grid item xs={12} md={6}>
-              <Typography variant="h6" gutterBottom>
+              <Typography variant="h6" gutterBottom sx={{ color: supplierPalette.brand }}>
                 Average Performance by Category
               </Typography>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={categoryPerformance}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="category" />
-                  <YAxis />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#edf0f7" />
+                  <XAxis dataKey="category" stroke={supplierPalette.textMuted} />
+                  <YAxis stroke={supplierPalette.textMuted} />
                   <RechartsTooltip />
-                  <Bar dataKey="avgScore" fill="#0071ce" />
+                  <Bar dataKey="avgScore" fill={supplierPalette.brand} />
                 </BarChart>
               </ResponsiveContainer>
             </Grid>
@@ -810,7 +973,7 @@ function SupplierPerformance() {
   );
 }
 
-function SupplierDialog({ open, onClose, onSave, initialData, loading }) {
+function SupplierDialog({ open, onClose, onSave, initialData, loading, mode }) {
   const [form, setForm] = React.useState({
     name: '',
     category: '',
@@ -853,7 +1016,7 @@ function SupplierDialog({ open, onClose, onSave, initialData, loading }) {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{initialData ? 'Edit Supplier' : 'Add Supplier'}</DialogTitle>
+      <DialogTitle>{mode === 'edit' ? 'Edit Supplier' : 'Add Supplier'}</DialogTitle>
       <DialogContent>
         <TextField label="Name" value={form.name} onChange={handleChange('name')} fullWidth margin="normal" />
         <TextField label="Category" value={form.category} onChange={handleChange('category')} fullWidth margin="normal" />
@@ -875,7 +1038,7 @@ function SupplierDialog({ open, onClose, onSave, initialData, loading }) {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button onClick={handleSave} variant="contained" disabled={loading}>{initialData ? 'Save' : 'Add'}</Button>
+        <Button onClick={handleSave} variant="contained" disabled={loading}>{mode === 'edit' ? 'Save' : 'Add'}</Button>
       </DialogActions>
     </Dialog>
   );

@@ -61,6 +61,21 @@ import {
   Legend,
 } from 'recharts';
 
+const demandPalette = {
+  bg: '#f5f7fb',
+  panel: '#ffffff',
+  panelSoft: '#f7f9fc',
+  panelBorder: '#e6e9f2',
+  textPrimary: '#1b1f3b',
+  textSecondary: '#6b7394',
+  textMuted: '#9aa3bd',
+  brand: '#2d5bff',
+  brandSoft: '#e9efff',
+  accentGreen: '#2ac17e',
+  accentOrange: '#ff8a4c',
+  accentRed: '#e04f5f',
+};
+
 // TabPanel helper for MUI Tabs
 function TabPanel(props) {
   const { children, value, index, ...other } = props;
@@ -78,7 +93,7 @@ function TabPanel(props) {
 }
 
 // Add/Edit Dialog for Product Forecasts
-function AddEditForecastDialog({ open, onClose, onSave, initialData, loading }) {
+function AddEditForecastDialog({ open, onClose, onSave, initialData, loading, mode }) {
   const [form, setForm] = useState({
     name: '',
     category: '',
@@ -113,7 +128,7 @@ function AddEditForecastDialog({ open, onClose, onSave, initialData, loading }) 
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{initialData ? 'Edit Product Forecast' : 'Add Product Forecast'}</DialogTitle>
+      <DialogTitle>{mode === 'edit' ? 'Edit Product Forecast' : 'Add Product Forecast'}</DialogTitle>
       <DialogContent>
         <TextField label="Product Name" value={form.name} onChange={handleChange('name')} fullWidth margin="normal" />
         <TextField label="Category" value={form.category} onChange={handleChange('category')} fullWidth margin="normal" />
@@ -131,7 +146,7 @@ function AddEditForecastDialog({ open, onClose, onSave, initialData, loading }) 
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button onClick={handleSave} variant="contained" disabled={loading}>{initialData ? 'Save' : 'Add'}</Button>
+        <Button onClick={handleSave} variant="contained" disabled={loading}>{mode === 'edit' ? 'Save' : 'Add'}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -148,6 +163,7 @@ function DemandAnalysis() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editData, setEditData] = useState(null);
   const [dialogLoading, setDialogLoading] = useState(false);
+  const [dialogMode, setDialogMode] = useState('add');
 
   const handleTabChange = (event, newValue) => {
     setTabValue(newValue);
@@ -172,18 +188,35 @@ function DemandAnalysis() {
     // eslint-disable-next-line
   }, []);
 
+  useEffect(() => {
+    const draftRaw = sessionStorage.getItem('draft_demand');
+    if (!draftRaw) return;
+    try {
+      const draft = JSON.parse(draftRaw);
+      setEditData(draft);
+      setDialogMode('add');
+      setDialogOpen(true);
+    } catch (err) {
+      console.error('Failed to parse demand draft', err);
+    } finally {
+      sessionStorage.removeItem('draft_demand');
+    }
+  }, []);
+
   const handleRefreshData = () => {
     loadDemandData();
   };
 
   const handleAdd = () => {
     setEditData(null);
+    setDialogMode('add');
     setDialogOpen(true);
   };
 
 
   const handleEdit = (product) => {
     setEditData(product);
+    setDialogMode('edit');
     setDialogOpen(true);
   };
 
@@ -203,19 +236,21 @@ function DemandAnalysis() {
   const handleDialogClose = () => {
     setDialogOpen(false);
     setEditData(null);
+    setDialogMode('add');
   };
 
   const handleDialogSave = async (form) => {
     setDialogLoading(true);
     setError(null);
     try {
-      if (editData && (editData._id || editData.id)) {
+      if (dialogMode === 'edit' && editData && (editData._id || editData.id)) {
         await updateDemand(editData._id || editData.id, form);
       } else {
         await addDemand(form);
       }
       setDialogOpen(false);
       setEditData(null);
+      setDialogMode('add');
       await loadDemandData();
     } catch (err) {
       setError('Failed to save demand data');
@@ -237,7 +272,16 @@ function DemandAnalysis() {
   const alerts = demandData?.alerts || [];
 
   return (
-    <Box>
+    <Box
+      sx={{
+        minHeight: '100%',
+        background: demandPalette.bg,
+        color: demandPalette.textPrimary,
+        borderRadius: 3,
+        p: { xs: 2, md: 3 },
+        '& .MuiTypography-root': { color: demandPalette.textPrimary },
+      }}
+    >
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
         <Typography variant="h4" gutterBottom>
           Demand Analysis & Forecasting
@@ -249,6 +293,12 @@ function DemandAnalysis() {
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
               label="Time Range"
+              sx={{
+                background: demandPalette.panelSoft,
+                color: demandPalette.textPrimary,
+                '& .MuiSelect-icon': { color: demandPalette.textMuted },
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: demandPalette.panelBorder },
+              }}
             >
               <MenuItem value="7">7 Days</MenuItem>
               <MenuItem value="30">30 Days</MenuItem>
@@ -257,14 +307,18 @@ function DemandAnalysis() {
             </Select>
           </FormControl>
           <Tooltip title="Refresh Data">
-            <IconButton onClick={handleRefreshData} disabled={isLoading}>
+            <IconButton onClick={handleRefreshData} disabled={isLoading} sx={{ color: demandPalette.textSecondary }}>
               <Refresh />
             </IconButton>
           </Tooltip>
-          <Button variant="outlined" startIcon={<Download />}>
+          <Button
+            variant="outlined"
+            startIcon={<Download />}
+            sx={{ color: demandPalette.brand, borderColor: demandPalette.brandSoft }}
+          >
             Export
           </Button>
-          <Button variant="contained" onClick={handleAdd}>
+          <Button variant="contained" onClick={handleAdd} sx={{ background: demandPalette.brand }}>
             Add Product Forecast
           </Button>
         </Box>
@@ -286,7 +340,17 @@ function DemandAnalysis() {
                 label={alert.action}
                 size="small"
                 clickable
-                color={alert.type === 'warning' ? 'warning' : 'primary'}
+                sx={{
+                  background:
+                    alert.type === 'warning'
+                      ? 'rgba(255,138,76,0.15)'
+                      : demandPalette.brandSoft,
+                  color:
+                    alert.type === 'warning'
+                      ? demandPalette.accentOrange
+                      : demandPalette.brand,
+                  fontWeight: 600,
+                }}
               />
             }
             sx={{ mb: 1 }}
@@ -300,9 +364,26 @@ function DemandAnalysis() {
       {/* ...existing code... */}
 
       {/* Tabs Section */}
-      <Paper sx={{ width: '100%' }}>
-        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Tabs value={tabValue} onChange={handleTabChange}>
+      <Paper
+        sx={{
+          width: '100%',
+          background: demandPalette.panel,
+          border: `1px solid ${demandPalette.panelBorder}`,
+          boxShadow: '0 16px 30px rgba(20, 34, 74, 0.08)',
+        }}
+      >
+        <Box sx={{ borderBottom: `1px solid ${demandPalette.panelBorder}` }}>
+          <Tabs
+            value={tabValue}
+            onChange={handleTabChange}
+            textColor="primary"
+            indicatorColor="primary"
+            sx={{
+              '& .MuiTabs-indicator': { backgroundColor: demandPalette.brand },
+              '& .MuiTab-root': { color: demandPalette.textSecondary, fontWeight: 600 },
+              '& .Mui-selected': { color: demandPalette.brand },
+            }}
+          >
             <Tab label="Demand Forecast" />
             <Tab label="Product Analysis" />
             <Tab label="Seasonal Trends" />
@@ -314,28 +395,28 @@ function DemandAnalysis() {
         <TabPanel value={tabValue} index={0}>
           <Grid container spacing={3}>
             <Grid item xs={12}>
-              <Typography variant="h6" gutterBottom>
+              <Typography variant="h6" gutterBottom sx={{ color: demandPalette.brand }}>
                 Demand Forecast vs Actual
               </Typography>
               <ResponsiveContainer width="100%" height={400}>
                 <ComposedChart data={forecastData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#edf0f7" />
+                  <XAxis dataKey="month" stroke={demandPalette.textMuted} />
+                  <YAxis stroke={demandPalette.textMuted} />
                   <RechartsTooltip />
                   <Legend />
-                  <Bar dataKey="actual" fill="#0071ce" name="Actual Demand" />
+                  <Bar dataKey="actual" fill={demandPalette.brand} name="Actual Demand" />
                   <Line
                     type="monotone"
                     dataKey="forecast"
-                    stroke="#ffc220"
+                    stroke={demandPalette.accentOrange}
                     strokeWidth={3}
                     name="Forecasted Demand"
                   />
                   <Area
                     type="monotone"
                     dataKey="confidence"
-                    fill="#e3f2fd"
+                    fill={demandPalette.brandSoft}
                     fillOpacity={0.3}
                     name="Confidence Level"
                   />
@@ -354,6 +435,12 @@ function DemandAnalysis() {
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 label="Filter by Category"
+                sx={{
+                  background: demandPalette.panelSoft,
+                  color: demandPalette.textPrimary,
+                  '& .MuiSelect-icon': { color: demandPalette.textMuted },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: demandPalette.panelBorder },
+                }}
               >
                 <MenuItem value="">All Categories</MenuItem>
                 <MenuItem value="Electronics">Electronics</MenuItem>
@@ -363,17 +450,26 @@ function DemandAnalysis() {
               </Select>
             </FormControl>
           </Box>
-          <TableContainer>
+          <TableContainer
+            component={Paper}
+            sx={{
+              background: demandPalette.panel,
+              border: `1px solid ${demandPalette.panelBorder}`,
+              boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+              '& .MuiTableCell-body': { color: demandPalette.textPrimary },
+              '& .MuiTableRow-root:hover': { backgroundColor: demandPalette.panelSoft },
+            }}
+          >
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Product Name</TableCell>
-                  <TableCell>Category</TableCell>
-                  <TableCell align="right">Current Demand</TableCell>
-                  <TableCell align="right">Forecasted Demand</TableCell>
-                  <TableCell align="center">Accuracy</TableCell>
-                  <TableCell align="center">Trend</TableCell>
-                  <TableCell align="center">Actions</TableCell>
+                  <TableCell sx={{ color: demandPalette.textSecondary }}>Product Name</TableCell>
+                  <TableCell sx={{ color: demandPalette.textSecondary }}>Category</TableCell>
+                  <TableCell align="right" sx={{ color: demandPalette.textSecondary }}>Current Demand</TableCell>
+                  <TableCell align="right" sx={{ color: demandPalette.textSecondary }}>Forecasted Demand</TableCell>
+                  <TableCell align="center" sx={{ color: demandPalette.textSecondary }}>Accuracy</TableCell>
+                  <TableCell align="center" sx={{ color: demandPalette.textSecondary }}>Trend</TableCell>
+                  <TableCell align="center" sx={{ color: demandPalette.textSecondary }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -386,7 +482,21 @@ function DemandAnalysis() {
                     <TableCell align="center">
                       <Chip
                         label={`${product.accuracy}%`}
-                        color={product.accuracy >= 90 ? 'success' : product.accuracy >= 75 ? 'warning' : 'error'}
+                        sx={{
+                          backgroundColor:
+                            product.accuracy >= 90
+                              ? 'rgba(42,193,126,0.15)'
+                              : product.accuracy >= 75
+                                ? 'rgba(255,138,76,0.15)'
+                                : 'rgba(224,79,95,0.15)',
+                          color:
+                            product.accuracy >= 90
+                              ? demandPalette.accentGreen
+                              : product.accuracy >= 75
+                                ? demandPalette.accentOrange
+                                : demandPalette.accentRed,
+                          fontWeight: 600,
+                        }}
                         size="small"
                       />
                     </TableCell>
@@ -400,10 +510,10 @@ function DemandAnalysis() {
                       )}
                     </TableCell>
                     <TableCell align="center">
-                      <Button size="small" onClick={() => handleEdit(product)}>
+                      <Button size="small" onClick={() => handleEdit(product)} sx={{ color: demandPalette.brand }}>
                         Edit
                       </Button>
-                      <Button size="small" color="error" onClick={() => handleDelete(product._id || product.id)}>
+                      <Button size="small" onClick={() => handleDelete(product._id || product.id)} sx={{ color: demandPalette.accentRed }}>
                         Delete
                       </Button>
                     </TableCell>
@@ -416,46 +526,46 @@ function DemandAnalysis() {
 
         {/* Tab 3: Seasonal Trends */}
         <TabPanel value={tabValue} index={2}>
-          <Typography variant="h6" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{ color: demandPalette.brand }}>
             Seasonal Demand Patterns by Category
           </Typography>
           <ResponsiveContainer width="100%" height={400}>
             <AreaChart data={seasonalTrends}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="period" />
-              <YAxis />
+              <CartesianGrid strokeDasharray="3 3" stroke="#edf0f7" />
+              <XAxis dataKey="period" stroke={demandPalette.textMuted} />
+              <YAxis stroke={demandPalette.textMuted} />
               <RechartsTooltip />
               <Legend />
               <Area
                 type="monotone"
                 dataKey="electronics"
                 stackId="1"
-                stroke="#0071ce"
-                fill="#0071ce"
+                stroke={demandPalette.brand}
+                fill={demandPalette.brand}
                 name="Electronics"
               />
               <Area
                 type="monotone"
                 dataKey="clothing"
                 stackId="1"
-                stroke="#ffc220"
-                fill="#ffc220"
+                stroke={demandPalette.accentOrange}
+                fill={demandPalette.accentOrange}
                 name="Clothing"
               />
               <Area
                 type="monotone"
                 dataKey="homeGarden"
                 stackId="1"
-                stroke="#4caf50"
-                fill="#4caf50"
+                stroke={demandPalette.accentGreen}
+                fill={demandPalette.accentGreen}
                 name="Home & Garden"
               />
               <Area
                 type="monotone"
                 dataKey="sports"
                 stackId="1"
-                stroke="#ff9800"
-                fill="#ff9800"
+                stroke={demandPalette.accentRed}
+                fill={demandPalette.accentRed}
                 name="Sports"
               />
             </AreaChart>
@@ -466,15 +576,25 @@ function DemandAnalysis() {
         <TabPanel value={tabValue} index={3}>
           <Grid container spacing={3}>
             <Grid item xs={12} md={6}>
-              <Card>
+              <Card
+                sx={{
+                  background: demandPalette.panel,
+                  border: `1px solid ${demandPalette.panelBorder}`,
+                  boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+                }}
+              >
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>
+                  <Typography variant="h6" gutterBottom sx={{ color: demandPalette.brand }}>
                     Active ML Models
                   </Typography>
                   <Box mb={2}>
                     <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
                       <Typography variant="body2">ARIMA Time Series</Typography>
-                      <Chip label="Active" color="success" size="small" />
+                      <Chip
+                        label="Active"
+                        size="small"
+                        sx={{ background: 'rgba(42,193,126,0.15)', color: demandPalette.accentGreen, fontWeight: 600 }}
+                      />
                     </Box>
                     <LinearProgress variant="determinate" value={87} />
                     <Typography variant="caption" color="textSecondary">
@@ -485,7 +605,11 @@ function DemandAnalysis() {
                   <Box mb={2}>
                     <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
                       <Typography variant="body2">Neural Network (LSTM)</Typography>
-                      <Chip label="Training" color="warning" size="small" />
+                      <Chip
+                        label="Training"
+                        size="small"
+                        sx={{ background: 'rgba(255,138,76,0.15)', color: demandPalette.accentOrange, fontWeight: 600 }}
+                      />
                     </Box>
                     <LinearProgress variant="determinate" value={92} />
                     <Typography variant="caption" color="textSecondary">
@@ -496,7 +620,11 @@ function DemandAnalysis() {
                   <Box mb={2}>
                     <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
                       <Typography variant="body2">Random Forest</Typography>
-                      <Chip label="Active" color="success" size="small" />
+                      <Chip
+                        label="Active"
+                        size="small"
+                        sx={{ background: 'rgba(42,193,126,0.15)', color: demandPalette.accentGreen, fontWeight: 600 }}
+                      />
                     </Box>
                     <LinearProgress variant="determinate" value={84} />
                     <Typography variant="caption" color="textSecondary">
@@ -508,9 +636,15 @@ function DemandAnalysis() {
             </Grid>
 
             <Grid item xs={12} md={6}>
-              <Card>
+              <Card
+                sx={{
+                  background: demandPalette.panel,
+                  border: `1px solid ${demandPalette.panelBorder}`,
+                  boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+                }}
+              >
                 <CardContent>
-                  <Typography variant="h6" gutterBottom>
+                  <Typography variant="h6" gutterBottom sx={{ color: demandPalette.brand }}>
                     Model Performance Metrics
                   </Typography>
                   <Box mb={2}>
@@ -540,7 +674,11 @@ function DemandAnalysis() {
                     </Typography>
                   </Box>
 
-                  <Button variant="outlined" fullWidth sx={{ mt: 2 }}>
+                  <Button
+                    variant="outlined"
+                    fullWidth
+                    sx={{ mt: 2, color: demandPalette.brand, borderColor: demandPalette.brandSoft }}
+                  >
                     Retrain Models
                   </Button>
                 </CardContent>
@@ -557,6 +695,7 @@ function DemandAnalysis() {
         onSave={handleDialogSave}
         initialData={editData}
         loading={dialogLoading}
+        mode={dialogMode}
       />
     </Box>
   );

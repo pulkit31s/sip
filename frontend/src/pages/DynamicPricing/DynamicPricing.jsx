@@ -77,33 +77,58 @@ import {
   Scatter,
 } from 'recharts';
 
+const pricingPalette = {
+  bg: '#f5f7fb',
+  panel: '#ffffff',
+  panelSoft: '#f7f9fc',
+  panelBorder: '#e6e9f2',
+  textPrimary: '#1b1f3b',
+  textSecondary: '#6b7394',
+  textMuted: '#9aa3bd',
+  brand: '#2d5bff',
+  brandSoft: '#e9efff',
+  accentGreen: '#2ac17e',
+  accentOrange: '#ff8a4c',
+  accentRed: '#e04f5f',
+  accentBlue: '#2aa7ff',
+};
+
 // Pricing Metric Card Component
-const PricingMetricCard = ({ title, value, change, icon, color = 'primary', subtitle }) => (
-  <Card sx={{ height: '100%' }}>
+const PricingMetricCard = ({ title, value, change, icon, color = pricingPalette.brand, subtitle }) => (
+  <Card
+    sx={{
+      height: '100%',
+      background: pricingPalette.panel,
+      border: `1px solid ${pricingPalette.panelBorder}`,
+      boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+    }}
+  >
     <CardContent>
       <Box display="flex" alignItems="center" justifyContent="space-between">
         <Box>
-          <Typography color="textSecondary" gutterBottom variant="body2">
+          <Typography sx={{ color: pricingPalette.textSecondary }} gutterBottom variant="body2">
             {title}
           </Typography>
-          <Typography variant="h4" component="h2">
+          <Typography variant="h4" component="h2" sx={{ fontWeight: 600, color }}>
             {value}
           </Typography>
           {subtitle && (
-            <Typography variant="body2" color="textSecondary">
+            <Typography variant="body2" sx={{ color: pricingPalette.textMuted }}>
               {subtitle}
             </Typography>
           )}
           <Box display="flex" alignItems="center" mt={1}>
             {change > 0 ? (
-              <TrendingUp color="success" fontSize="small" />
+              <TrendingUp fontSize="small" sx={{ color: pricingPalette.accentGreen }} />
             ) : (
-              <TrendingDown color="error" fontSize="small" />
+              <TrendingDown fontSize="small" sx={{ color: pricingPalette.accentRed }} />
             )}
             <Typography
               variant="body2"
-              color={change > 0 ? 'success.main' : 'error.main'}
-              sx={{ ml: 0.5 }}
+              sx={{
+                color: change > 0 ? pricingPalette.accentGreen : pricingPalette.accentRed,
+                ml: 0.5,
+              }}
             >
               {Math.abs(change)}%
             </Typography>
@@ -111,12 +136,13 @@ const PricingMetricCard = ({ title, value, change, icon, color = 'primary', subt
         </Box>
         <Box
           sx={{
-            backgroundColor: `${color}.light`,
+            backgroundColor: `${color}1a`,
             borderRadius: '50%',
             p: 1,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            color,
           }}
         >
           {icon}
@@ -129,16 +155,16 @@ const PricingMetricCard = ({ title, value, change, icon, color = 'primary', subt
 // Product Pricing Row Component
 const ProductPricingRow = ({ product, onEdit, onView }) => {
   const getPriceChangeColor = (change) => {
-    if (change > 0) return 'success';
-    if (change < 0) return 'error';
-    return 'default';
+    if (change > 0) return pricingPalette.accentGreen;
+    if (change < 0) return pricingPalette.accentRed;
+    return pricingPalette.textMuted;
   };
 
   const getCompetitiveStatusColor = (status) => {
     switch (status) {
-      case 'Competitive': return 'success';
-      case 'Above Market': return 'warning';
-      case 'Below Market': return 'error';
+      case 'Competitive': return pricingPalette.accentGreen;
+      case 'Above Market': return pricingPalette.accentOrange;
+      case 'Below Market': return pricingPalette.accentRed;
       default: return 'default';
     }
   };
@@ -148,7 +174,7 @@ const ProductPricingRow = ({ product, onEdit, onView }) => {
       <TableCell>
         <Box>
           <Typography variant="subtitle2">{product.name}</Typography>
-          <Typography variant="caption" color="textSecondary">
+          <Typography variant="caption" sx={{ color: pricingPalette.textMuted }}>
             SKU: {product.sku}
           </Typography>
         </Box>
@@ -156,7 +182,7 @@ const ProductPricingRow = ({ product, onEdit, onView }) => {
       <TableCell>{product.category}</TableCell>
       <TableCell align="right">
         <Typography variant="subtitle2">${product.currentPrice}</Typography>
-        <Typography variant="caption" color="textSecondary">
+        <Typography variant="caption" sx={{ color: pricingPalette.textMuted }}>
           Was: ${product.originalPrice}
         </Typography>
       </TableCell>
@@ -164,15 +190,23 @@ const ProductPricingRow = ({ product, onEdit, onView }) => {
         <Typography variant="subtitle2">${product.suggestedPrice}</Typography>
         <Chip
           label={`${product.priceChange > 0 ? '+' : ''}${product.priceChange}%`}
-          color={getPriceChangeColor(product.priceChange)}
+          sx={{
+            mt: 0.5,
+            backgroundColor: `${getPriceChangeColor(product.priceChange)}1a`,
+            color: getPriceChangeColor(product.priceChange),
+            fontWeight: 600,
+          }}
           size="small"
-          sx={{ mt: 0.5 }}
         />
       </TableCell>
       <TableCell align="center">
         <Chip
           label={product.competitiveStatus}
-          color={getCompetitiveStatusColor(product.competitiveStatus)}
+          sx={{
+            backgroundColor: `${getCompetitiveStatusColor(product.competitiveStatus)}1a`,
+            color: getCompetitiveStatusColor(product.competitiveStatus),
+            fontWeight: 600,
+          }}
           size="small"
         />
       </TableCell>
@@ -334,6 +368,10 @@ function DynamicPricing() {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [optimizationOpen, setOptimizationOpen] = useState(false);
+  const [pricingDialogOpen, setPricingDialogOpen] = useState(false);
+  const [pricingDialogMode, setPricingDialogMode] = useState('add');
+  const [pricingDialogData, setPricingDialogData] = useState(null);
+  const [pricingDialogLoading, setPricingDialogLoading] = useState(false);
 
   const [pricingData, setPricingData] = useState(null);
   const [error, setError] = useState(null);
@@ -361,6 +399,21 @@ function DynamicPricing() {
     // eslint-disable-next-line
   }, []);
 
+  useEffect(() => {
+    const draftRaw = sessionStorage.getItem('draft_pricing');
+    if (!draftRaw) return;
+    try {
+      const draft = JSON.parse(draftRaw);
+      setPricingDialogData(draft);
+      setPricingDialogMode('add');
+      setPricingDialogOpen(true);
+    } catch (err) {
+      console.error('Failed to parse pricing draft', err);
+    } finally {
+      sessionStorage.removeItem('draft_pricing');
+    }
+  }, []);
+
   const handleRefreshData = () => {
     loadPricingData();
   };
@@ -372,6 +425,32 @@ function DynamicPricing() {
 
   const handleEditProduct = (product) => {
     console.log('Edit product pricing:', product);
+  };
+
+  const handleOpenPricingDialog = () => {
+    setPricingDialogMode('add');
+    setPricingDialogData(null);
+    setPricingDialogOpen(true);
+  };
+
+  const handlePricingDialogClose = () => {
+    setPricingDialogOpen(false);
+    setPricingDialogData(null);
+    setPricingDialogMode('add');
+  };
+
+  const handlePricingDialogSave = async (form) => {
+    setPricingDialogLoading(true);
+    setError(null);
+    try {
+      await addPricing(form);
+      await loadPricingData();
+      handlePricingDialogClose();
+    } catch (err) {
+      setError('Failed to add pricing data');
+    } finally {
+      setPricingDialogLoading(false);
+    }
   };
 
   const handleApplyOptimizedPrice = async (productId, newPrice) => {
@@ -408,7 +487,16 @@ function DynamicPricing() {
   const alerts = pricingData?.alerts || [];
 
   return (
-    <Box>
+    <Box
+      sx={{
+        minHeight: '100%',
+        background: pricingPalette.bg,
+        color: pricingPalette.textPrimary,
+        borderRadius: 3,
+        p: { xs: 2, md: 3 },
+        '& .MuiTypography-root': { color: pricingPalette.textPrimary },
+      }}
+    >
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
         <Typography variant="h4" gutterBottom>
           Dynamic Pricing Engine
@@ -420,6 +508,12 @@ function DynamicPricing() {
               value={pricingStrategy}
               onChange={(e) => setPricingStrategy(e.target.value)}
               label="Pricing Strategy"
+              sx={{
+                background: pricingPalette.panelSoft,
+                color: pricingPalette.textPrimary,
+                '& .MuiSelect-icon': { color: pricingPalette.textMuted },
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: pricingPalette.panelBorder },
+              }}
             >
               <MenuItem value="competitive">Competitive</MenuItem>
               <MenuItem value="demand">Demand-Based</MenuItem>
@@ -428,12 +522,24 @@ function DynamicPricing() {
             </Select>
           </FormControl>
           <Tooltip title="Refresh Data">
-            <IconButton onClick={handleRefreshData} disabled={isLoading}>
+            <IconButton onClick={handleRefreshData} disabled={isLoading} sx={{ color: pricingPalette.textSecondary }}>
               <Refresh />
             </IconButton>
           </Tooltip>
-          <Button variant="outlined" startIcon={<Download />}>
+          <Button
+            variant="outlined"
+            startIcon={<Download />}
+            sx={{ color: pricingPalette.brand, borderColor: pricingPalette.brandSoft }}
+          >
             Export Report
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={handleOpenPricingDialog}
+            sx={{ background: pricingPalette.brand }}
+          >
+            Add Product
           </Button>
         </Box>
       </Box>
@@ -454,7 +560,17 @@ function DynamicPricing() {
                 label={alert.action}
                 size="small"
                 clickable
-                color={alert.type === 'warning' ? 'warning' : 'primary'}
+                sx={{
+                  background:
+                    alert.type === 'warning'
+                      ? 'rgba(255,138,76,0.15)'
+                      : pricingPalette.brandSoft,
+                  color:
+                    alert.type === 'warning'
+                      ? pricingPalette.accentOrange
+                      : pricingPalette.brand,
+                  fontWeight: 600,
+                }}
               />
             }
             sx={{ mb: 1 }}
@@ -472,7 +588,7 @@ function DynamicPricing() {
             value={(metrics.totalProducts != null ? metrics.totalProducts : 0).toLocaleString()}
             change={changes.products != null ? changes.products : 0}
             icon={<LocalOffer />}
-            color="primary"
+            color={pricingPalette.brand}
             subtitle="Under pricing management"
           />
         </Grid>
@@ -482,7 +598,7 @@ function DynamicPricing() {
             value={(metrics.autoPricingEnabled != null ? metrics.autoPricingEnabled : 0).toLocaleString()}
             change={changes.autoPricing != null ? changes.autoPricing : 0}
             icon={<AutoMode />}
-            color="success"
+            color={pricingPalette.accentGreen}
             subtitle="Automated pricing rules"
           />
         </Grid>
@@ -492,7 +608,7 @@ function DynamicPricing() {
             value={`${metrics.avgMarginImprovement != null ? metrics.avgMarginImprovement : 0}%`}
             change={changes.margin != null ? changes.margin : 0}
             icon={<TrendingUp />}
-            color="info"
+            color={pricingPalette.accentBlue}
             subtitle="Average improvement"
           />
         </Grid>
@@ -502,16 +618,33 @@ function DynamicPricing() {
             value={`${metrics.revenueIncrease != null ? metrics.revenueIncrease : 0}%`}
             change={changes.revenue != null ? changes.revenue : 0}
             icon={<MonetizationOn />}
-            color="secondary"
+            color={pricingPalette.accentOrange}
             subtitle="From dynamic pricing"
           />
         </Grid>
       </Grid>
 
       {/* Tabs Section */}
-      <Paper sx={{ width: '100%' }}>
-        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Tabs value={tabValue} onChange={handleTabChange}>
+      <Paper
+        sx={{
+          width: '100%',
+          background: pricingPalette.panel,
+          border: `1px solid ${pricingPalette.panelBorder}`,
+          boxShadow: '0 16px 30px rgba(20, 34, 74, 0.08)',
+        }}
+      >
+        <Box sx={{ borderBottom: `1px solid ${pricingPalette.panelBorder}` }}>
+          <Tabs
+            value={tabValue}
+            onChange={handleTabChange}
+            textColor="primary"
+            indicatorColor="primary"
+            sx={{
+              '& .MuiTabs-indicator': { backgroundColor: pricingPalette.brand },
+              '& .MuiTab-root': { color: pricingPalette.textSecondary, fontWeight: 600 },
+              '& .Mui-selected': { color: pricingPalette.brand },
+            }}
+          >
             <Tab label="Product Pricing" />
             <Tab label="Price Analytics" />
             <Tab label="Competitor Analysis" />
@@ -529,18 +662,32 @@ function DynamicPricing() {
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Search />
+                    <Search sx={{ color: pricingPalette.textMuted }} />
                   </InputAdornment>
                 ),
               }}
-              sx={{ minWidth: 300 }}
+              sx={{
+                minWidth: 300,
+                '& .MuiInputBase-root': {
+                  background: pricingPalette.panel,
+                  color: pricingPalette.textPrimary,
+                  borderRadius: 2,
+                  boxShadow: '0 8px 20px rgba(20, 34, 74, 0.08)',
+                },
+              }}
             />
             <FormControl size="small" sx={{ minWidth: 150 }}>
-              <InputLabel>Category</InputLabel>
+              <InputLabel sx={{ color: pricingPalette.textSecondary }}>Category</InputLabel>
               <Select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 label="Category"
+                sx={{
+                  background: pricingPalette.panelSoft,
+                  color: pricingPalette.textPrimary,
+                  '& .MuiSelect-icon': { color: pricingPalette.textMuted },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: pricingPalette.panelBorder },
+                }}
               >
                 <MenuItem value="">All Categories</MenuItem>
                 <MenuItem value="Electronics">Electronics</MenuItem>
@@ -549,23 +696,32 @@ function DynamicPricing() {
                 <MenuItem value="Sports">Sports</MenuItem>
               </Select>
             </FormControl>
-            <Button variant="contained" startIcon={<PriceChange />}>
+            <Button variant="contained" startIcon={<PriceChange />} sx={{ background: pricingPalette.brand }}>
               Bulk Price Update
             </Button>
           </Box>
 
-          <TableContainer>
+          <TableContainer
+            component={Paper}
+            sx={{
+              background: pricingPalette.panel,
+              border: `1px solid ${pricingPalette.panelBorder}`,
+              boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+              '& .MuiTableCell-body': { color: pricingPalette.textPrimary },
+              '& .MuiTableRow-root:hover': { backgroundColor: pricingPalette.panelSoft },
+            }}
+          >
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Product</TableCell>
-                  <TableCell>Category</TableCell>
-                  <TableCell align="right">Current Price</TableCell>
-                  <TableCell align="right">Suggested Price</TableCell>
-                  <TableCell align="center">Competitive Status</TableCell>
-                  <TableCell align="center">Auto-Pricing</TableCell>
-                  <TableCell align="right">Demand Score</TableCell>
-                  <TableCell>Actions</TableCell>
+                  <TableCell sx={{ color: pricingPalette.textSecondary }}>Product</TableCell>
+                  <TableCell sx={{ color: pricingPalette.textSecondary }}>Category</TableCell>
+                  <TableCell align="right" sx={{ color: pricingPalette.textSecondary }}>Current Price</TableCell>
+                  <TableCell align="right" sx={{ color: pricingPalette.textSecondary }}>Suggested Price</TableCell>
+                  <TableCell align="center" sx={{ color: pricingPalette.textSecondary }}>Competitive Status</TableCell>
+                  <TableCell align="center" sx={{ color: pricingPalette.textSecondary }}>Auto-Pricing</TableCell>
+                  <TableCell align="right" sx={{ color: pricingPalette.textSecondary }}>Demand Score</TableCell>
+                  <TableCell sx={{ color: pricingPalette.textSecondary }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -586,23 +742,23 @@ function DynamicPricing() {
         <TabPanel value={tabValue} index={1}>
           <Grid container spacing={3}>
             <Grid item xs={12}>
-              <Typography variant="h6" gutterBottom>
+              <Typography variant="h6" gutterBottom sx={{ color: pricingPalette.brand }}>
                 Price Performance Trends
               </Typography>
               <ResponsiveContainer width="100%" height={400}>
                 <ComposedChart data={priceHistory}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis yAxisId="left" />
-                  <YAxis yAxisId="right" orientation="right" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#edf0f7" />
+                  <XAxis dataKey="date" stroke={pricingPalette.textMuted} />
+                  <YAxis yAxisId="left" stroke={pricingPalette.textMuted} />
+                  <YAxis yAxisId="right" orientation="right" stroke={pricingPalette.textMuted} />
                   <RechartsTooltip />
                   <Legend />
-                  <Bar yAxisId="left" dataKey="margin" fill="#4caf50" name="Margin %" />
+                  <Bar yAxisId="left" dataKey="margin" fill={pricingPalette.accentGreen} name="Margin %" />
                   <Line
                     yAxisId="right"
                     type="monotone"
                     dataKey="avgPrice"
-                    stroke="#0071ce"
+                    stroke={pricingPalette.brand}
                     strokeWidth={2}
                     name="Avg Price"
                   />
@@ -610,7 +766,7 @@ function DynamicPricing() {
                     yAxisId="right"
                     type="monotone"
                     dataKey="competitorPrice"
-                    stroke="#ffc220"
+                    stroke={pricingPalette.accentOrange}
                     strokeWidth={2}
                     strokeDasharray="5 5"
                     name="Competitor Avg"
@@ -623,18 +779,26 @@ function DynamicPricing() {
 
         {/* Tab 3: Competitor Analysis */}
         <TabPanel value={tabValue} index={2}>
-          <Typography variant="h6" gutterBottom>
+          <Typography variant="h6" gutterBottom sx={{ color: pricingPalette.brand }}>
             Competitor Price Comparison
           </Typography>
-          <TableContainer>
+          <TableContainer
+            component={Paper}
+            sx={{
+              background: pricingPalette.panel,
+              border: `1px solid ${pricingPalette.panelBorder}`,
+              boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+              '& .MuiTableCell-body': { color: pricingPalette.textPrimary },
+            }}
+          >
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Competitor</TableCell>
-                  <TableCell align="right">Average Price</TableCell>
-                  <TableCell align="center">Price Gap</TableCell>
-                  <TableCell align="center">Market Share</TableCell>
-                  <TableCell align="center">Competitive Position</TableCell>
+                  <TableCell sx={{ color: pricingPalette.textSecondary }}>Competitor</TableCell>
+                  <TableCell align="right" sx={{ color: pricingPalette.textSecondary }}>Average Price</TableCell>
+                  <TableCell align="center" sx={{ color: pricingPalette.textSecondary }}>Price Gap</TableCell>
+                  <TableCell align="center" sx={{ color: pricingPalette.textSecondary }}>Market Share</TableCell>
+                  <TableCell align="center" sx={{ color: pricingPalette.textSecondary }}>Competitive Position</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -645,7 +809,11 @@ function DynamicPricing() {
                     <TableCell align="center">
                       <Chip
                         label={`${competitor.priceGap > 0 ? '+' : ''}${competitor.priceGap}%`}
-                        color={competitor.priceGap > 0 ? 'success' : 'error'}
+                        sx={{
+                          backgroundColor: competitor.priceGap > 0 ? 'rgba(42,193,126,0.15)' : 'rgba(224,79,95,0.15)',
+                          color: competitor.priceGap > 0 ? pricingPalette.accentGreen : pricingPalette.accentRed,
+                          fontWeight: 600,
+                        }}
                         size="small"
                       />
                     </TableCell>
@@ -667,10 +835,10 @@ function DynamicPricing() {
         {/* Tab 4: Pricing Rules */}
         <TabPanel value={tabValue} index={3}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-            <Typography variant="h6">
+            <Typography variant="h6" sx={{ color: pricingPalette.brand }}>
               Active Pricing Rules
             </Typography>
-            <Button variant="contained" startIcon={<AddIcon />}>  {/* ✅ Fixed: Using AddIcon */}
+            <Button variant="contained" startIcon={<AddIcon />} sx={{ background: pricingPalette.brand }}>
               Create Rule
             </Button>
           </Box>
@@ -678,17 +846,27 @@ function DynamicPricing() {
           <Grid container spacing={3}>
             {pricingRules.map((rule) => (
               <Grid item xs={12} md={6} key={rule.id}>
-                <Card>
+                <Card
+                  sx={{
+                    background: pricingPalette.panel,
+                    border: `1px solid ${pricingPalette.panelBorder}`,
+                    boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+                  }}
+                >
                   <CardContent>
                     <Box display="flex" justifyContent="space-between" alignItems="start" mb={2}>
                       <Typography variant="h6">{rule.name}</Typography>
                       <Chip
                         label={rule.status}
-                        color={rule.status === 'Active' ? 'success' : 'default'}
+                        sx={{
+                          backgroundColor: rule.status === 'Active' ? 'rgba(42,193,126,0.15)' : pricingPalette.panelSoft,
+                          color: rule.status === 'Active' ? pricingPalette.accentGreen : pricingPalette.textSecondary,
+                          fontWeight: 600,
+                        }}
                         size="small"
                       />
                     </Box>
-                    <Typography variant="body2" color="textSecondary" mb={2}>
+                    <Typography variant="body2" sx={{ color: pricingPalette.textSecondary }} mb={2}>
                       {rule.description}
                     </Typography>
                     <Box display="flex" justifyContent="space-between" alignItems="center">
@@ -719,7 +897,109 @@ function DynamicPricing() {
         product={selectedProduct}
         onApply={handleApplyOptimizedPrice}
       />
+
+      <PricingDialog
+        open={pricingDialogOpen}
+        onClose={handlePricingDialogClose}
+        onSave={handlePricingDialogSave}
+        initialData={pricingDialogData}
+        loading={pricingDialogLoading}
+        mode={pricingDialogMode}
+      />
     </Box>
+  );
+}
+
+function PricingDialog({ open, onClose, onSave, initialData, loading, mode }) {
+  const [form, setForm] = useState({
+    name: '',
+    sku: '',
+    category: '',
+    currentPrice: '',
+    suggestedPrice: '',
+    priceChange: '',
+    competitiveStatus: 'Competitive',
+    autoPricing: false,
+    demandScore: '',
+    competitorAvg: '',
+  });
+
+  useEffect(() => {
+    if (initialData) {
+      setForm({
+        name: '',
+        sku: '',
+        category: '',
+        currentPrice: '',
+        suggestedPrice: '',
+        priceChange: '',
+        competitiveStatus: 'Competitive',
+        autoPricing: false,
+        demandScore: '',
+        competitorAvg: '',
+        ...initialData,
+      });
+    } else {
+      setForm({
+        name: '',
+        sku: '',
+        category: '',
+        currentPrice: '',
+        suggestedPrice: '',
+        priceChange: '',
+        competitiveStatus: 'Competitive',
+        autoPricing: false,
+        demandScore: '',
+        competitorAvg: '',
+      });
+    }
+  }, [initialData, open]);
+
+  const handleChange = (field) => (event) => {
+    setForm((prev) => ({ ...prev, [field]: event.target.value }));
+  };
+
+  const handleToggle = (event) => {
+    setForm((prev) => ({ ...prev, autoPricing: event.target.checked }));
+  };
+
+  const handleSave = () => {
+    onSave(form);
+  };
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>{mode === 'edit' ? 'Edit Pricing' : 'Add Pricing'}</DialogTitle>
+      <DialogContent>
+        <TextField label="Product Name" value={form.name} onChange={handleChange('name')} fullWidth margin="normal" />
+        <TextField label="SKU" value={form.sku} onChange={handleChange('sku')} fullWidth margin="normal" />
+        <TextField label="Category" value={form.category} onChange={handleChange('category')} fullWidth margin="normal" />
+        <TextField label="Current Price" value={form.currentPrice} onChange={handleChange('currentPrice')} type="number" fullWidth margin="normal" />
+        <TextField label="Suggested Price" value={form.suggestedPrice} onChange={handleChange('suggestedPrice')} type="number" fullWidth margin="normal" />
+        <TextField label="Price Change (%)" value={form.priceChange} onChange={handleChange('priceChange')} type="number" fullWidth margin="normal" />
+        <FormControl fullWidth margin="normal">
+          <InputLabel>Competitive Status</InputLabel>
+          <Select value={form.competitiveStatus} onChange={handleChange('competitiveStatus')} label="Competitive Status">
+            <MenuItem value="Competitive">Competitive</MenuItem>
+            <MenuItem value="Above Market">Above Market</MenuItem>
+            <MenuItem value="Below Market">Below Market</MenuItem>
+          </Select>
+        </FormControl>
+        <FormControlLabel
+          control={<Switch checked={form.autoPricing} onChange={handleToggle} />}
+          label="Auto Pricing"
+          sx={{ mt: 1 }}
+        />
+        <TextField label="Demand Score" value={form.demandScore} onChange={handleChange('demandScore')} type="number" fullWidth margin="normal" />
+        <TextField label="Competitor Avg" value={form.competitorAvg} onChange={handleChange('competitorAvg')} type="number" fullWidth margin="normal" />
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={handleSave} variant="contained" disabled={loading}>
+          {mode === 'edit' ? 'Save' : 'Add'}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }
 
