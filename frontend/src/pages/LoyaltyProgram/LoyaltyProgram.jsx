@@ -507,6 +507,8 @@ function LoyaltyProgram() {
     <Box
       sx={{
         minHeight: '100%',
+        width: '100%',
+        boxSizing: 'border-box',
         background: loyaltyPalette.bg,
         color: loyaltyPalette.textPrimary,
         borderRadius: 3,

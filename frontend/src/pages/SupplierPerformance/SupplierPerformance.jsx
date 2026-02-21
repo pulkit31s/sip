@@ -560,6 +560,8 @@ function SupplierPerformance() {
     <Box
       sx={{
         minHeight: '100%',
+        width: '100%',
+        boxSizing: 'border-box',
         background: supplierPalette.bg,
         color: supplierPalette.textPrimary,
         borderRadius: 3,

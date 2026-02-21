@@ -19,17 +19,34 @@ import {
   MenuItem,
   IconButton,
   InputAdornment,
+  Drawer,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Slider,
+  Tooltip as MuiTooltip,
+  Switch,
+  FormControlLabel,
+  CircularProgress,
 } from '@mui/material';
 import {
   Warning,
   Search,
   NotificationsNone,
   Settings,
-  ArrowUpward,
-  ArrowDownward,
+  AccountBalanceWallet,
+  SwapHoriz,
+  Verified,
+  SentimentSatisfied,
+  DragIndicator,
+  OpenInFull,
+  AddCircleOutline,
+  FiberManualRecord,
 } from '@mui/icons-material';
 import {
   Line,
+  LineChart,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -40,6 +57,9 @@ import {
   Cell,
   AreaChart,
   Area,
+  BarChart,
+  Bar,
+  Legend,
 } from 'recharts';
 
 const schemaConfig = {
@@ -182,10 +202,11 @@ const dashboardPalette = {
   bg: '#f5f7fb',
   panel: '#ffffff',
   panelSoft: '#f7f9fc',
+  panelTint: '#f2f5fc',
   panelBorder: '#e6e9f2',
-  textPrimary: '#1b1f3b',
-  textSecondary: '#6b7394',
-  textMuted: '#9aa3bd',
+  textPrimary: '#0d1117',
+  textSecondary: '#24292f',
+  textMuted: '#57606a',
   brand: '#2d5bff',
   brandSoft: '#e9efff',
   accentGreen: '#2ac17e',
@@ -193,46 +214,91 @@ const dashboardPalette = {
   accentPurple: '#6d6bff',
 };
 
-const MetricCard = ({ title, value, change, trend, color, progress }) => (
+const widgetSurfaceSx = {
+  py: 2,
+  px: 2,
+  background: dashboardPalette.panel,
+  border: `1px solid ${dashboardPalette.panelBorder}`,
+  boxShadow: '0 6px 18px rgba(20, 34, 74, 0.05)',
+  borderRadius: 3,
+  color: dashboardPalette.textPrimary,
+  height: '100%',
+  display: 'flex',
+  flexDirection: 'column',
+};
+
+const MetricCard = ({ title, value, change, subtitle, color, progress, icon, showProgress = false, sparkline = [] }) => (
   <Card
     sx={{
       height: '100%',
       background: dashboardPalette.panel,
       border: `1px solid ${dashboardPalette.panelBorder}`,
       color: dashboardPalette.textPrimary,
-      boxShadow: '0 12px 28px rgba(20, 34, 74, 0.08)',
+      boxShadow: '0 8px 20px rgba(20, 34, 74, 0.06)',
+      borderRadius: 2.5,
     }}
   >
-    <CardContent>
-      <Typography variant="body2" sx={{ color: dashboardPalette.textSecondary }}>
+    <CardContent sx={{ p: 2.75 }}>
+      <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1.75}>
+        <Box
+          sx={{
+            width: 42,
+            height: 42,
+            borderRadius: 2,
+            backgroundColor: `${color}1a`,
+            color,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {icon}
+        </Box>
+        <Chip
+          label={`${change >= 0 ? '+' : ''}${change}%`}
+          size="small"
+          sx={{
+            height: 24,
+            fontSize: 12,
+            fontWeight: 700,
+            backgroundColor: `${change >= 0 ? dashboardPalette.accentGreen : dashboardPalette.accentOrange}1a`,
+            color: change >= 0 ? dashboardPalette.accentGreen : dashboardPalette.accentOrange,
+          }}
+        />
+      </Box>
+      <Typography variant="subtitle1" sx={{ color: dashboardPalette.textSecondary, fontWeight: 600, textAlign: 'center' }}>
         {title}
       </Typography>
-      <Typography variant="h4" sx={{ mt: 1, fontWeight: 600 }}>
+      <Typography variant="h4" sx={{ mt: 0.5, fontWeight: 800, letterSpacing: '-0.02em', textAlign: 'center' }}>
         {value}
       </Typography>
-      <Box display="flex" alignItems="center" gap={1} mt={1}>
-        {change >= 0 ? (
-          <ArrowUpward fontSize="small" sx={{ color }} />
-        ) : (
-          <ArrowDownward fontSize="small" sx={{ color }} />
-        )}
-        <Typography variant="body2" sx={{ color, fontWeight: 600 }}>
-          {trend}
-        </Typography>
-      </Box>
-      <LinearProgress
-        variant="determinate"
-        value={progress}
-        sx={{
-          mt: 2,
-          height: 6,
-          borderRadius: 99,
-          backgroundColor: '#edf0f7',
-          '& .MuiLinearProgress-bar': {
-            backgroundColor: color,
-          },
-        }}
-      />
+      <Typography variant="body2" sx={{ display: 'block', mt: 0.9, color: dashboardPalette.textMuted, fontSize: 13, textAlign: 'center' }}>
+        {subtitle}
+      </Typography>
+      {sparkline.length > 0 && (
+        <Box sx={{ mt: 1.2, height: 36 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={sparkline.map((point, idx) => ({ idx, point }))}>
+              <Line type="monotone" dataKey="point" stroke={color} strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </Box>
+      )}
+      {showProgress && (
+        <LinearProgress
+          variant="determinate"
+          value={progress}
+          sx={{
+            mt: 1.8,
+            height: 6,
+            borderRadius: 99,
+            backgroundColor: '#edf0f7',
+            '& .MuiLinearProgress-bar': {
+              backgroundColor: color,
+            },
+          }}
+        />
+      )}
     </CardContent>
   </Card>
 );
@@ -293,7 +359,7 @@ const KpiRow = ({ label, value, target, color }) => (
 // ✅ Main Dashboard Component
 function Dashboard() {
   const navigate = useNavigate();
-  const [dashboardData, setDashboardData] = useState({
+  const [dashboardData] = useState({
     metrics: {
       totalRevenue: '$2.45M',
       revenueTrend: '+12%',
@@ -355,23 +421,649 @@ function Dashboard() {
   const [targetSchema, setTargetSchema] = useState('inventory');
   const [parsedData, setParsedData] = useState(null);
   const [parseError, setParseError] = useState(null);
+  const [timeFilter, setTimeFilter] = useState('week');
+  const [metricMode, setMetricMode] = useState('revenue');
+  const [role, setRole] = useState('Admin');
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState(new Date());
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [customizeMode, setCustomizeMode] = useState(false);
+  const [addWidgetOpen, setAddWidgetOpen] = useState(false);
+  const [newWidgetType, setNewWidgetType] = useState('geoHeatmap');
+  const [newWidgetChart, setNewWidgetChart] = useState('line');
+  const [newWidgetRange, setNewWidgetRange] = useState('30');
+  const [dragWidgetId, setDragWidgetId] = useState(null);
+  const [mapZoom, setMapZoom] = useState(1);
+  const [mapCategoryFilter, setMapCategoryFilter] = useState('All');
+
+  const defaultWidgets = [
+    { id: 'salesOverview', size: 'large' },
+    { id: 'comparison', size: 'medium' },
+    { id: 'inventoryHealth', size: 'medium' },
+    { id: 'supplierSnapshot', size: 'medium' },
+    { id: 'customerEngagement', size: 'large' },
+    { id: 'geoHeatmap', size: 'large' },
+    { id: 'quickImport', size: 'large' },
+  ];
+
+  const [widgets, setWidgets] = useState(() => {
+    const saved = localStorage.getItem('dashboard_widget_layout_v1');
+    return saved ? JSON.parse(saved) : defaultWidgets;
+  });
 
   useEffect(() => {
-    // Simulate real-time data updates
+    if (!autoRefresh) return;
     const interval = setInterval(() => {
-      setDashboardData(prev => ({
-        ...prev,
-        metrics: {
-          ...prev.metrics,
-          totalRevenue: prev.metrics.totalRevenue + Math.random() * 1000 - 500,
-        },
-      }));
-    }, 30000);
-
+      setLastUpdated(new Date());
+    }, 15000);
     return () => clearInterval(interval);
-  }, []);
+  }, [autoRefresh]);
 
   const { metrics, salesData, categoryData, alerts, kpis } = dashboardData;
+
+  const salesSummaryByRange = {
+    today: [
+      { key: 'todaySales', title: 'Today\'s Sales', value: '$0.96M', change: 3.2, subtitle: 'vs yesterday', color: dashboardPalette.brand, icon: <AccountBalanceWallet sx={{ fontSize: 22 }} />, sparkline: [24, 28, 31, 26, 33, 35, 37] },
+      { key: 'weeklyRevenue', title: 'Weekly Revenue', value: '$4.85M', change: 5.6, subtitle: '7-day trend', color: dashboardPalette.accentOrange, icon: <SwapHoriz sx={{ fontSize: 22 }} />, sparkline: [62, 64, 66, 70, 74, 77, 80] },
+      { key: 'monthlyRevenue', title: 'Monthly Revenue', value: '$18.4M', change: 8.4, subtitle: '30-day trend', color: dashboardPalette.accentGreen, icon: <Verified sx={{ fontSize: 22 }} />, sparkline: [140, 145, 148, 151, 158, 162, 170] },
+      { key: 'satisfaction', title: 'Customer Satisfaction', value: metrics.customerSatisfaction, change: 4.2, subtitle: 'Customer sentiment', color: dashboardPalette.accentPurple, icon: <SentimentSatisfied sx={{ fontSize: 22 }} />, sparkline: [71, 73, 74, 76, 78, 80, 82], showProgress: true, progress: metrics.customerProgress },
+    ],
+    week: [
+      { key: 'todaySales', title: 'Today\'s Sales', value: '$2.45M', change: 12, subtitle: 'vs last quarter', color: dashboardPalette.brand, icon: <AccountBalanceWallet sx={{ fontSize: 22 }} />, sparkline: [30, 32, 36, 35, 38, 40, 44] },
+      { key: 'weeklyRevenue', title: 'Inventory Turnover', value: metrics.inventoryTurnover, change: -2, subtitle: 'Efficiency expert badge', color: dashboardPalette.accentOrange, icon: <SwapHoriz sx={{ fontSize: 22 }} />, sparkline: [82, 81, 80, 79, 78, 77, 76] },
+      { key: 'monthlyRevenue', title: 'Supplier Performance', value: metrics.supplierPerformance, change: 1, subtitle: 'SLA compliance: High', color: dashboardPalette.accentGreen, icon: <Verified sx={{ fontSize: 22 }} />, sparkline: [88, 89, 90, 92, 91, 93, 94] },
+      { key: 'satisfaction', title: 'Customer Satisfaction', value: metrics.customerSatisfaction, change: 4.2, subtitle: 'Customer sentiment', color: dashboardPalette.accentPurple, icon: <SentimentSatisfied sx={{ fontSize: 22 }} />, sparkline: [66, 68, 71, 73, 75, 77, 80], showProgress: true, progress: metrics.customerProgress },
+    ],
+    month: [
+      { key: 'todaySales', title: 'Today\'s Sales', value: '$7.1M', change: 9.8, subtitle: 'month-to-date', color: dashboardPalette.brand, icon: <AccountBalanceWallet sx={{ fontSize: 22 }} />, sparkline: [50, 54, 57, 61, 64, 66, 70] },
+      { key: 'weeklyRevenue', title: 'Weekly Revenue', value: '$12.9M', change: 6.1, subtitle: 'rolling 4-week', color: dashboardPalette.accentOrange, icon: <SwapHoriz sx={{ fontSize: 22 }} />, sparkline: [74, 77, 76, 79, 81, 84, 87] },
+      { key: 'monthlyRevenue', title: 'Monthly Revenue', value: '$32.5M', change: 13.2, subtitle: 'monthly aggregate', color: dashboardPalette.accentGreen, icon: <Verified sx={{ fontSize: 22 }} />, sparkline: [170, 174, 179, 184, 191, 198, 204] },
+      { key: 'satisfaction', title: 'Customer Satisfaction', value: '4.8/5.0', change: 5.1, subtitle: 'NPS trend', color: dashboardPalette.accentPurple, icon: <SentimentSatisfied sx={{ fontSize: 22 }} />, sparkline: [70, 72, 75, 77, 80, 83, 85], showProgress: true, progress: 88 },
+    ],
+  };
+
+  const comparisonData = [
+    { day: 'Mon', revenue: 120, orders: 82, returns: 11, profit: 34 },
+    { day: 'Tue', revenue: 132, orders: 89, returns: 8, profit: 37 },
+    { day: 'Wed', revenue: 141, orders: 94, returns: 13, profit: 41 },
+    { day: 'Thu', revenue: 152, orders: 103, returns: 9, profit: 46 },
+    { day: 'Fri', revenue: 160, orders: 111, returns: 10, profit: 49 },
+    { day: 'Sat', revenue: 174, orders: 120, returns: 14, profit: 55 },
+  ];
+
+  const liveAlerts = [
+    { id: 1, category: 'Low stock', severity: 'high', title: 'Electronics stock critical in Zone B', action: 'Reorder now' },
+    { id: 2, category: 'Pricing conflict', severity: 'medium', title: 'Price mismatch with competitor feed', action: 'Review pricing' },
+    { id: 3, category: 'Demand surge', severity: 'low', title: 'Demand spike in seasonal products', action: 'Adjust forecast' },
+  ];
+
+  const supplierSnapshot = [
+    { name: 'Samsung Electronics', onTime: 94, fulfillment: 92, quality: 4.8, trend: [82, 84, 86, 88, 91, 93, 94] },
+    { name: 'Nike Inc.', onTime: 89, fulfillment: 90, quality: 4.5, trend: [76, 79, 81, 84, 86, 88, 89] },
+    { name: 'Dyson Ltd.', onTime: 76, fulfillment: 82, quality: 4.1, trend: [72, 73, 72, 74, 75, 76, 76] },
+  ];
+
+  const engagementTrend = [
+    { week: 'W1', active: 320, repeat: 42, loyalty: 67 },
+    { week: 'W2', active: 338, repeat: 45, loyalty: 70 },
+    { week: 'W3', active: 355, repeat: 48, loyalty: 72 },
+    { week: 'W4', active: 372, repeat: 52, loyalty: 75 },
+  ];
+
+  const customerSegmentation = [
+    { name: 'Loyal', value: 44, color: '#2d5bff' },
+    { name: 'Occasional', value: 32, color: '#6d6bff' },
+    { name: 'New', value: 24, color: '#21d07a' },
+  ];
+
+  const heatmapRegions = [
+    { region: 'North-East', sales: 82, growth: 12, category: 'Electronics' },
+    { region: 'South', sales: 64, growth: 8, category: 'Grocery' },
+    { region: 'Midwest', sales: 72, growth: 9, category: 'Home' },
+    { region: 'West', sales: 90, growth: 14, category: 'Electronics' },
+    { region: 'South-East', sales: 58, growth: 5, category: 'Apparel' },
+    { region: 'North-West', sales: 70, growth: 10, category: 'Home' },
+  ];
+
+  const roleWidgets = {
+    Admin: ['salesOverview', 'comparison', 'inventoryHealth', 'supplierSnapshot', 'customerEngagement', 'geoHeatmap', 'quickImport'],
+    Manager: ['salesOverview', 'comparison', 'inventoryHealth', 'supplierSnapshot', 'quickImport'],
+    Analyst: ['salesOverview', 'comparison', 'customerEngagement', 'geoHeatmap', 'quickImport'],
+  };
+
+  const getWidgetSpan = (widget) => {
+    if (widget.id === 'salesOverview') {
+      return { xs: 'span 1', md: 'span 2' };
+    }
+
+    // Place customerEngagement and geoHeatmap side-by-side on desktop
+    if (widget.id === 'customerEngagement' || widget.id === 'geoHeatmap') {
+      return { xs: 'span 1', md: 'span 1' };
+    }
+
+    if (widget.size === 'large') {
+      return { xs: 'span 1', md: 'span 2' };
+    }
+
+    return { xs: 'span 1', md: 'span 1' };
+  };
+
+  const summaryCards = salesSummaryByRange[timeFilter];
+
+  const handleWidgetDrop = (targetId) => {
+    if (!dragWidgetId || dragWidgetId === targetId) return;
+    const current = [...widgets];
+    const fromIdx = current.findIndex((w) => w.id === dragWidgetId);
+    const toIdx = current.findIndex((w) => w.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const [moved] = current.splice(fromIdx, 1);
+    current.splice(toIdx, 0, moved);
+    setWidgets(current);
+  };
+
+  const handleResizeWidget = (id, size) => {
+    setWidgets((prev) => prev.map((w) => (w.id === id ? { ...w, size } : w)));
+  };
+
+  const handleSaveLayout = () => {
+    localStorage.setItem('dashboard_widget_layout_v1', JSON.stringify(widgets));
+  };
+
+  const handleAddWidget = () => {
+    if (widgets.some((w) => w.id === newWidgetType)) {
+      setAddWidgetOpen(false);
+      return;
+    }
+    setWidgets((prev) => [...prev, { id: newWidgetType, size: 'medium', chart: newWidgetChart, range: newWidgetRange }]);
+    setAddWidgetOpen(false);
+  };
+
+  const filteredRegions = heatmapRegions.filter((item) => mapCategoryFilter === 'All' || item.category === mapCategoryFilter);
+
+  const renderWidget = (widgetId) => {
+    if (widgetId === 'salesOverview') {
+      return (
+        <Paper sx={widgetSurfaceSx}>
+          <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2} mb={2}>
+            <Typography variant="h6">Real-Time Sales Overview</Typography>
+            <Box display="flex" gap={1}>
+              {['today', 'week', 'month'].map((filter) => (
+                <Button
+                  key={filter}
+                  size="small"
+                  variant={timeFilter === filter ? 'contained' : 'outlined'}
+                  onClick={() => setTimeFilter(filter)}
+                  sx={timeFilter === filter ? { background: dashboardPalette.brand, borderRadius: 2, fontWeight: 600, textTransform: 'none' } : { color: dashboardPalette.textSecondary, borderRadius: 2, fontWeight: 600, textTransform: 'none' }}
+                >
+                  {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                </Button>
+              ))}
+            </Box>
+          </Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' }, gap: 3 }}>
+            {summaryCards.map(({ key, ...cardProps }) => (
+              <MetricCard key={key} {...cardProps} />
+            ))}
+          </Box>
+        </Paper>
+      );
+    }
+
+    if (widgetId === 'comparison') {
+      return (
+        <Paper sx={widgetSurfaceSx}>
+          <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1.5} mb={2}>
+            <Typography variant="h6">Revenue, Orders & Profit</Typography>
+            <Box display="flex" gap={1} flexWrap="wrap">
+              {['revenue', 'orders', 'returns', 'profit'].map((mode) => (
+                <Chip
+                  key={mode}
+                  label={mode.charAt(0).toUpperCase() + mode.slice(1)}
+                  onClick={() => setMetricMode(mode)}
+                  sx={{
+                    background: metricMode === mode ? dashboardPalette.brandSoft : dashboardPalette.panelSoft,
+                    color: metricMode === mode ? dashboardPalette.brand : dashboardPalette.textSecondary,
+                    fontWeight: 600,
+                  }}
+                />
+              ))}
+              <Button size="small" variant="outlined" sx={{ borderRadius: 2, fontWeight: 600, textTransform: 'none' }}>CSV</Button>
+              <Button size="small" variant="outlined" sx={{ borderRadius: 2, fontWeight: 600, textTransform: 'none' }}>PDF</Button>
+            </Box>
+          </Box>
+          <ResponsiveContainer width="100%" height={320}>
+            <BarChart data={comparisonData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#edf0f7" />
+              <XAxis dataKey="day" stroke={dashboardPalette.textMuted} />
+              <YAxis stroke={dashboardPalette.textMuted} />
+              <Tooltip
+                contentStyle={{
+                  background: dashboardPalette.panel,
+                  border: `1px solid ${dashboardPalette.panelBorder}`,
+                  borderRadius: 8,
+                  color: dashboardPalette.textPrimary,
+                }}
+                labelStyle={{ color: dashboardPalette.textPrimary }}
+              />
+              <Legend />
+              <Bar dataKey={metricMode} fill={dashboardPalette.brand} name={metricMode} radius={[8, 8, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Paper>
+      );
+    }
+
+    if (widgetId === 'inventoryHealth') {
+      return (
+        <Paper
+          sx={{
+            ...widgetSurfaceSx,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+          }}
+        >
+          <Typography variant="h5" mb={2.5}>
+            Live Inventory Health
+          </Typography>
+
+          <Box
+            display="flex"
+            gap={2}
+            flexWrap="wrap"
+            justifyContent="center"
+            mb={2.5}
+          >
+            <Chip
+              label="Healthy"
+              sx={{
+                px: 0.6,
+                py: 1.5,
+                fontSize: 13,
+                bgcolor: "rgba(42,193,126,0.15)",
+                color: dashboardPalette.accentGreen,
+              }}
+            />
+            <Chip
+              label="Low"
+              sx={{
+                px: 0.6,
+                py: 1.5,
+                fontSize: 13,
+                bgcolor: "rgba(255,138,76,0.15)",
+                color: dashboardPalette.accentOrange,
+              }}
+            />
+            <Chip
+              label="Critical"
+              sx={{
+                px: 0.6,
+                py: 1.5,
+                fontSize: 13,
+                bgcolor: "rgba(224,79,95,0.15)",
+                color: "#e04f5f",
+              }}
+            />
+          </Box>
+
+          <Grid container spacing={5} justifyContent="center">
+            <Grid item xs={12} sm={6}>
+              <Box textAlign="center">
+                <Typography
+                  variant="subtitle1"
+                  sx={{
+                    color: dashboardPalette.textSecondary,
+                    fontWeight: 600,
+                    mb: 1.5,
+                  }}
+                >
+                  Total Stock Level
+                </Typography>
+
+                <Box position="relative" display="inline-flex">
+                  <CircularProgress
+                    variant="determinate"
+                    value={76}
+                    size={95}
+                    thickness={4}
+                    sx={{ color: dashboardPalette.brand }}
+                  />
+                  <Box
+                    position="absolute"
+                    top={0}
+                    left={0}
+                    bottom={0}
+                    right={0}
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                  >
+                    <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                      76%
+                    </Typography>
+                  </Box>
+                </Box>
+              </Box>
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <Box textAlign="center">
+                <Typography
+                  variant="subtitle1"
+                  sx={{
+                    color: dashboardPalette.textSecondary,
+                    fontWeight: 600,
+                    mb: 1.5,
+                  }}
+                >
+                  Warehouse Capacity
+                </Typography>
+
+                <Box position="relative" display="inline-flex">
+                  <CircularProgress
+                    variant="determinate"
+                    value={68}
+                    size={95}
+                    thickness={4}
+                    sx={{ color: dashboardPalette.accentGreen }}
+                  />
+                  <Box
+                    position="absolute"
+                    top={0}
+                    left={0}
+                    bottom={0}
+                    right={0}
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                  >
+                    <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                      68%
+                    </Typography>
+                  </Box>
+                </Box>
+              </Box>
+            </Grid>
+          </Grid>
+
+          <Button
+            sx={{ mt: 2.5, py: 1, fontSize: 14, width: "60%", borderRadius: 2, fontWeight: 600, textTransform: 'none' }}
+            variant="outlined"
+            onClick={() => navigate("/inventory")}
+          >
+            View Details
+          </Button>
+        </Paper>
+      );
+    }
+
+    if (widgetId === 'supplierSnapshot') {
+      return (
+        <Paper sx={widgetSurfaceSx}>
+          <Typography variant="h5" mb={2.5}>Supplier Performance Snapshot</Typography>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' },
+              gap: 2.25,
+              width: '100%',
+              flexGrow: 1,
+            }}
+          >
+            {supplierSnapshot.map((supplier) => (
+              <Paper
+                key={supplier.name}
+                variant="outlined"
+                sx={{
+                  p: 1.75,
+                  borderColor: dashboardPalette.panelBorder,
+                  bgcolor: dashboardPalette.panelSoft,
+                  borderRadius: 2,
+                  minHeight: 140,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <Box display="flex" justifyContent="space-between" alignItems="center" mb={1.2}>
+                  <Button size="small" onClick={() => navigate('/suppliers')} sx={{ textTransform: 'none', p: 0, fontSize: 16, fontWeight: 600 }}>
+                    {supplier.name}
+                  </Button>
+                  <Chip label={`${supplier.quality} ★`} size="small" sx={{ px: 0.3, bgcolor: dashboardPalette.brandSoft, color: dashboardPalette.brand, fontSize: 12, fontWeight: 700 }} />
+                </Box>
+                <Typography variant="body2" sx={{ color: dashboardPalette.textSecondary, fontSize: 14 }}>
+                  On-time: {supplier.onTime}% • Fulfillment: {supplier.fulfillment}%
+                </Typography>
+                <Box sx={{ mt: 2, height: 42 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={supplier.trend.map((point, idx) => ({ idx, point }))}>
+                      <Line type="monotone" dataKey="point" stroke={dashboardPalette.accentGreen} strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </Box>
+              </Paper>
+            ))}
+          </Box>
+        </Paper>
+      );
+    }
+
+    if (widgetId === 'customerEngagement') {
+      return (
+        <Paper sx={widgetSurfaceSx}>
+          <Typography variant="h5" mb={2.5}>Customer Engagement Metrics</Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={12} md={4}>
+              <Paper variant="outlined" sx={{ p: 2.5, minHeight: 130, borderColor: dashboardPalette.panelBorder, bgcolor: dashboardPalette.panelSoft, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
+                <Typography variant="subtitle1" sx={{ color: dashboardPalette.textSecondary, fontWeight: 700, mb: 0.8 }}>
+                  Active Customers
+                </Typography>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: dashboardPalette.textPrimary, letterSpacing: '-0.02em' }}>
+                  14,250
+                </Typography>
+              </Paper>
+            </Grid>
+            <Grid item xs={12} md={4}>
+              <Paper variant="outlined" sx={{ p: 2.5, minHeight: 130, borderColor: dashboardPalette.panelBorder, bgcolor: dashboardPalette.panelSoft, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
+                <Typography variant="subtitle1" sx={{ color: dashboardPalette.textSecondary, fontWeight: 700, mb: 0.8 }}>
+                  Repeat Purchase Rate
+                </Typography>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: dashboardPalette.textPrimary, letterSpacing: '-0.02em' }}>
+                  42%
+                </Typography>
+              </Paper>
+            </Grid>
+            <Grid item xs={12} md={4}>
+              <Paper variant="outlined" sx={{ p: 2.5, minHeight: 130, borderColor: dashboardPalette.panelBorder, bgcolor: dashboardPalette.panelSoft, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
+                <Typography variant="subtitle1" sx={{ color: dashboardPalette.textSecondary, fontWeight: 700, mb: 0.8 }}>
+                  Loyalty Engagement
+                </Typography>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: dashboardPalette.textPrimary, letterSpacing: '-0.02em' }}>
+                  75%
+                </Typography>
+              </Paper>
+            </Grid>
+            <Grid item xs={12} md={5}>
+              <ResponsiveContainer width="100%" height={280}>
+                <PieChart>
+                  <Pie data={customerSegmentation} dataKey="value" cx="50%" cy="50%" innerRadius={64} outerRadius={104}>
+                    {customerSegmentation.map((item) => (
+                      <Cell key={item.name} fill={item.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            </Grid>
+            <Grid item xs={12} md={7}>
+              <ResponsiveContainer width="100%" height={280}>
+                <AreaChart data={engagementTrend}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#edf0f7" />
+                  <XAxis dataKey="week" stroke={dashboardPalette.textMuted} />
+                  <YAxis stroke={dashboardPalette.textMuted} />
+                  <Tooltip
+                    contentStyle={{
+                      background: dashboardPalette.panel,
+                      border: `1px solid ${dashboardPalette.panelBorder}`,
+                      borderRadius: 8,
+                      color: dashboardPalette.textPrimary,
+                    }}
+                  />
+                  <Area type="monotone" dataKey="active" stroke={dashboardPalette.brand} fill={dashboardPalette.brandSoft} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </Grid>
+          </Grid>
+        </Paper>
+      );
+    }
+
+    if (widgetId === 'geoHeatmap') {
+      return (
+        <Paper sx={widgetSurfaceSx}>
+          <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1.5} mb={2}>
+            <Typography variant="h6">Geo-Based Sales Heatmap</Typography>
+            <Box display="flex" gap={1}>
+              <FormControl size="small" sx={{ minWidth: 140 }}>
+                <InputLabel>Category</InputLabel>
+                <Select value={mapCategoryFilter} label="Category" onChange={(e) => setMapCategoryFilter(e.target.value)}>
+                  <MenuItem value="All">All</MenuItem>
+                  <MenuItem value="Electronics">Electronics</MenuItem>
+                  <MenuItem value="Grocery">Grocery</MenuItem>
+                  <MenuItem value="Home">Home</MenuItem>
+                  <MenuItem value="Apparel">Apparel</MenuItem>
+                </Select>
+              </FormControl>
+              <Box sx={{ width: 140, px: 1 }}>
+                <Typography variant="caption" sx={{ color: dashboardPalette.textSecondary }}>Zoom</Typography>
+                <Slider value={mapZoom} min={0.8} max={1.4} step={0.1} onChange={(e, v) => setMapZoom(v)} size="small" />
+              </Box>
+            </Box>
+          </Box>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+              gap: 2,
+              transform: `scale(${mapZoom})`,
+              transformOrigin: 'top left',
+            }}
+          >
+            {filteredRegions.map((item) => (
+              <MuiTooltip key={item.region} title={`${item.region} • Sales: ${item.sales} • Growth: +${item.growth}%`}>
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 2,
+                    borderColor: dashboardPalette.panelBorder,
+                    backgroundColor: `rgba(45, 91, 255, ${Math.max(0.08, item.sales / 800)})`,
+                    color: dashboardPalette.textPrimary,
+                    borderRadius: 2,
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 8px 24px rgba(20, 34, 74, 0.12)',
+                    },
+                  }}
+                >
+                  <Typography variant="subtitle2" sx={{ color: dashboardPalette.textPrimary }}>{item.region}</Typography>
+                  <Typography variant="caption" sx={{ color: dashboardPalette.textSecondary }}>${item.sales}M • +{item.growth}%</Typography>
+                </Paper>
+              </MuiTooltip>
+            ))}
+          </Box>
+        </Paper>
+      );
+    }
+
+    if (widgetId === 'quickImport') {
+      return (
+        <Paper sx={widgetSurfaceSx}>
+          <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+            <Box>
+              <Typography variant="h6">Quick Text Import</Typography>
+              <Typography variant="body2" sx={{ color: dashboardPalette.textSecondary }}>
+                Paste key:value lines and convert to schema-ready data.
+              </Typography>
+            </Box>
+            <FormControl size="small" sx={{ minWidth: 180 }}>
+              <InputLabel>Target Schema</InputLabel>
+              <Select
+                value={targetSchema}
+                onChange={(e) => setTargetSchema(e.target.value)}
+                label="Target Schema"
+                sx={{
+                  backgroundColor: dashboardPalette.panelSoft,
+                  color: dashboardPalette.textPrimary,
+                }}
+              >
+                {Object.entries(schemaConfig).map(([key, config]) => (
+                  <MenuItem key={key} value={key}>{config.label}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+          <Grid container spacing={2}>
+            <Grid item xs={12} md={6}>
+              <TextField
+                label="Input text"
+                placeholder="name: Samsung TV\nsku: TV-123\nprice: 499.99\nquantity: 24"
+                fullWidth
+                multiline
+                minRows={8}
+                value={intakeText}
+                onChange={(e) => setIntakeText(e.target.value)}
+                sx={{
+                  '& .MuiInputBase-root': {
+                    backgroundColor: dashboardPalette.panelSoft,
+                    color: dashboardPalette.textPrimary,
+                  },
+                }}
+              />
+              {parseError && (
+                <Alert severity="warning" sx={{ mt: 2 }}>
+                  {parseError}
+                </Alert>
+              )}
+              <Box display="flex" gap={2} mt={2}>
+                <Button
+                  variant="outlined"
+                  onClick={handleConvert}
+                  sx={{ borderColor: dashboardPalette.brand, color: dashboardPalette.brand, borderRadius: 2, fontWeight: 600, textTransform: 'none' }}
+                >
+                  Convert
+                </Button>
+                <Button
+                  variant="contained"
+                  onClick={handleSendToForm}
+                  disabled={!parsedData}
+                  sx={{ backgroundColor: dashboardPalette.brand, borderRadius: 2, fontWeight: 600, textTransform: 'none' }}
+                >
+                  Send to Form
+                </Button>
+              </Box>
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <Typography variant="subtitle2" gutterBottom>
+                Parsed schema preview
+              </Typography>
+              <Paper
+                variant="outlined"
+                sx={{ p: 2, minHeight: 220, bgcolor: dashboardPalette.panelSoft, borderColor: dashboardPalette.panelBorder }}
+              >
+                <Box component="pre" sx={{ m: 0, fontSize: 12, whiteSpace: 'pre-wrap', color: dashboardPalette.textSecondary }}>
+                  {parsedData ? JSON.stringify(parsedData, null, 2) : 'No data yet.'}
+                </Box>
+              </Paper>
+            </Grid>
+          </Grid>
+        </Paper>
+      );
+    }
+
+    return null;
+  };
 
   const handleConvert = () => {
     setParseError(null);
@@ -400,21 +1092,37 @@ function Dashboard() {
   return (
     <Box
       sx={{
-        minHeight: '100%',
+        minHeight: { xs: 'calc(100vh - 56px)', sm: 'calc(100vh - 64px)' },
+        width: '100%',
+        boxSizing: 'border-box',
         color: dashboardPalette.textPrimary,
         background: dashboardPalette.bg,
-        borderRadius: 3,
-        p: { xs: 2, md: 3 },
+        borderRadius: 0,
+        p: { xs: 1.25, md: 2.75 },
+        overflowX: 'hidden',
       }}
     >
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={1.5} flexWrap="wrap" gap={2} px={0.5} pt={1}>
         <Box>
-          <Typography variant="h5">Supply Chain Dashboard</Typography>
-          <Typography variant="body2" sx={{ color: dashboardPalette.textSecondary, mt: 0.5 }}>
+          <Typography variant="h4" sx={{ fontWeight: 700 }}>Supply Chain Dashboard</Typography>
+          <Typography variant="body2" sx={{ color: dashboardPalette.textSecondary, mt: 0.5, opacity: 0.85 }}>
             Monitor enterprise operations in real time
           </Typography>
         </Box>
-        <Box display="flex" alignItems="center" gap={1.5}>
+        <Box display="flex" alignItems="center" gap={1.5} flexWrap="wrap">
+          <Chip
+            icon={<FiberManualRecord sx={{ fontSize: '10px !important' }} />}
+            label="Live"
+            sx={{ bgcolor: 'rgba(42,193,126,0.12)', color: dashboardPalette.accentGreen, fontWeight: 600 }}
+          />
+          <Typography variant="caption" sx={{ color: dashboardPalette.textSecondary }}>
+            Last updated: {lastUpdated.toLocaleTimeString()}
+          </Typography>
+          <FormControlLabel
+            control={<Switch checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} size="small" />}
+            label="Auto-refresh"
+            sx={{ ml: 0.5, '& .MuiTypography-root': { fontSize: 12, color: dashboardPalette.textSecondary } }}
+          />
           <TextField
             size="small"
             placeholder="Search enterprise supply chain..."
@@ -436,309 +1144,192 @@ function Dashboard() {
               ),
             }}
           />
-          <IconButton sx={{ color: dashboardPalette.textSecondary }}>
+          <IconButton sx={{ color: dashboardPalette.textSecondary }} onClick={() => setAlertsOpen(true)}>
             <NotificationsNone />
           </IconButton>
-          <IconButton sx={{ color: dashboardPalette.textSecondary }}>
+          <IconButton sx={{ color: dashboardPalette.textSecondary }} onClick={() => setCustomizeMode((v) => !v)}>
             <Settings />
           </IconButton>
+          <Chip label={role} sx={{ bgcolor: dashboardPalette.brandSoft, color: dashboardPalette.brand, fontWeight: 600 }} />
+          <FormControl size="small" sx={{ minWidth: 110 }}>
+            <InputLabel>Role</InputLabel>
+            <Select value={role} label="Role" onChange={(e) => setRole(e.target.value)}>
+              <MenuItem value="Admin">Admin</MenuItem>
+              <MenuItem value="Manager">Manager</MenuItem>
+              <MenuItem value="Analyst">Analyst</MenuItem>
+            </Select>
+          </FormControl>
+          <Button
+            variant={customizeMode ? 'contained' : 'outlined'}
+            startIcon={<OpenInFull />}
+            sx={customizeMode ? { background: dashboardPalette.brand, borderRadius: 2, fontWeight: 600, textTransform: 'none' } : { color: dashboardPalette.brand, borderRadius: 2, fontWeight: 600, textTransform: 'none' }}
+            onClick={() => setCustomizeMode((v) => !v)}
+          >
+            Customize Dashboard
+          </Button>
+          {customizeMode && (
+            <>
+              <Button variant="outlined" startIcon={<AddCircleOutline />} onClick={() => setAddWidgetOpen(true)} sx={{ borderRadius: 2, fontWeight: 600, textTransform: 'none' }}>
+                Add Widget
+              </Button>
+              <Button variant="outlined" onClick={handleSaveLayout} sx={{ borderRadius: 2, fontWeight: 600, textTransform: 'none' }}>Save Layout</Button>
+            </>
+          )}
         </Box>
       </Box>
 
-      {/* Quick Text Import */}
-      <Paper
+      <Box
         sx={{
-          p: 3,
-          mb: 3,
-          background: dashboardPalette.panel,
-          border: `1px solid ${dashboardPalette.panelBorder}`,
-          color: dashboardPalette.textPrimary,
-          boxShadow: '0 16px 30px rgba(20, 34, 74, 0.08)',
+          width: '100%',
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+          gap: 2,
+          alignItems: 'stretch',
+          px: 0,
+          pb: 1,
         }}
       >
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-          <Box>
-            <Typography variant="h6">Quick Text Import</Typography>
-            <Typography variant="body2" sx={{ color: dashboardPalette.textSecondary }}>
-              Paste key:value lines and convert to schema-ready data.
-            </Typography>
-          </Box>
-          <FormControl size="small" sx={{ minWidth: 180 }}>
-            <InputLabel>Target Schema</InputLabel>
-            <Select
-              value={targetSchema}
-              onChange={(e) => setTargetSchema(e.target.value)}
-              label="Target Schema"
+        {widgets
+          .filter((w) => roleWidgets[role].includes(w.id))
+          .map((widget) => (
+            <Box
+              key={widget.id}
               sx={{
-                backgroundColor: dashboardPalette.panelSoft,
-                color: dashboardPalette.textPrimary,
+                minWidth: 0,
+                width: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                gridColumn: getWidgetSpan(widget),
               }}
             >
-              {Object.entries(schemaConfig).map(([key, config]) => (
-                <MenuItem key={key} value={key}>{config.label}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </Box>
-        <Grid container spacing={2}>
-          <Grid item xs={12} md={6}>
-            <TextField
-              label="Input text"
-              placeholder="name: Samsung TV\nsku: TV-123\nprice: 499.99\nquantity: 24"
-              fullWidth
-              multiline
-              minRows={8}
-              value={intakeText}
-              onChange={(e) => setIntakeText(e.target.value)}
-              sx={{
-                '& .MuiInputBase-root': {
-                  backgroundColor: dashboardPalette.panelSoft,
-                  color: dashboardPalette.textPrimary,
-                },
-              }}
-            />
-            {parseError && (
-              <Alert severity="warning" sx={{ mt: 2 }}>
-                {parseError}
-              </Alert>
-            )}
-            <Box display="flex" gap={2} mt={2}>
-              <Button
-                variant="outlined"
-                onClick={handleConvert}
-                sx={{ borderColor: dashboardPalette.brand, color: dashboardPalette.brand }}
+              <Box
+                draggable={customizeMode}
+                onDragStart={() => setDragWidgetId(widget.id)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleWidgetDrop(widget.id)}
+                sx={{ height: '100%' }}
               >
-                Convert
-              </Button>
-              <Button
-                variant="contained"
-                onClick={handleSendToForm}
-                disabled={!parsedData}
-                sx={{ backgroundColor: dashboardPalette.brand }}
-              >
-                Send to Form
-              </Button>
-            </Box>
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <Typography variant="subtitle2" gutterBottom>
-              Parsed schema preview
-            </Typography>
-            <Paper
-              variant="outlined"
-              sx={{ p: 2, minHeight: 220, bgcolor: dashboardPalette.panelSoft, borderColor: dashboardPalette.panelBorder }}
-            >
-              <Box component="pre" sx={{ m: 0, fontSize: 12, whiteSpace: 'pre-wrap', color: dashboardPalette.textSecondary }}>
-                {parsedData ? JSON.stringify(parsedData, null, 2) : 'No data yet.'}
+                {customizeMode && (
+                  <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
+                    <Box display="flex" alignItems="center" gap={1} sx={{ color: dashboardPalette.textMuted }}>
+                      <DragIndicator fontSize="small" />
+                      <Typography variant="caption">Drag to reorder</Typography>
+                    </Box>
+                    <FormControl size="small" sx={{ minWidth: 110 }}>
+                      <InputLabel>Size</InputLabel>
+                      <Select value={widget.size} label="Size" onChange={(e) => handleResizeWidget(widget.id, e.target.value)}>
+                        <MenuItem value="small">Small</MenuItem>
+                        <MenuItem value="medium">Medium</MenuItem>
+                        <MenuItem value="large">Large</MenuItem>
+                      </Select>
+                    </FormControl>
+                  </Box>
+                )}
+                {renderWidget(widget.id)}
               </Box>
-            </Paper>
-            <Typography variant="caption" sx={{ mt: 1, display: 'block', color: dashboardPalette.textMuted }}>
-              Supported format: one key:value per line. Example keys depend on the selected schema.
-            </Typography>
-          </Grid>
-        </Grid>
-      </Paper>
+            </Box>
+          ))}
+      </Box>
 
-      {/* Metrics Cards */}
-      <Grid container spacing={3} mb={3}>
-        <Grid item xs={12} sm={6} md={3}>
-          <MetricCard
-            title="Revenue"
-            value={metrics.totalRevenue}
-            change={metrics.revenueChange}
-            trend={metrics.revenueTrend}
-            color={dashboardPalette.brand}
-            progress={metrics.revenueProgress}
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <MetricCard
-            title="Inventory Turnover"
-            value={metrics.inventoryTurnover}
-            change={metrics.inventoryChange}
-            trend={metrics.inventoryTrend}
-            color={dashboardPalette.accentOrange}
-            progress={metrics.inventoryProgress}
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <MetricCard
-            title="Supplier Performance"
-            value={metrics.supplierPerformance}
-            change={metrics.supplierChange}
-            trend={metrics.supplierTrend}
-            color={dashboardPalette.accentGreen}
-            progress={metrics.supplierProgress}
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <MetricCard
-            title="Customer Satisfaction"
-            value={metrics.customerSatisfaction}
-            change={metrics.customerChange}
-            trend={metrics.customerTrend}
-            color={dashboardPalette.accentPurple}
-            progress={metrics.customerProgress}
-          />
-        </Grid>
-      </Grid>
-
-      {/* Charts Section */}
-      <Grid container spacing={3}>
-        <Grid item xs={12} md={8}>
-          <Paper
-            sx={{
-              p: 3,
-              height: 360,
-              background: dashboardPalette.panel,
-              border: `1px solid ${dashboardPalette.panelBorder}`,
-              color: dashboardPalette.textPrimary,
-              boxShadow: '0 16px 30px rgba(20, 34, 74, 0.08)',
-            }}
-          >
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-              <Box>
-                <Typography variant="h6">Sales vs Forecast</Typography>
-                <Typography variant="body2" sx={{ color: dashboardPalette.textSecondary }}>
-                  Projected vs actual performance (last 30 days)
+      <Drawer
+        anchor="right"
+        open={alertsOpen}
+        onClose={() => setAlertsOpen(false)}
+        PaperProps={{
+          sx: {
+            bgcolor: dashboardPalette.panelSoft,
+            borderLeft: `1px solid ${dashboardPalette.panelBorder}`,
+          },
+        }}
+      >
+        <Box sx={{ width: 360, p: 2.25 }}>
+          <Typography variant="h6" mb={2} sx={{ color: dashboardPalette.textPrimary }}>Real-Time Alerts</Typography>
+          {liveAlerts.map((item) => (
+            <Paper key={item.id} variant="outlined" sx={{ p: 2, mb: 1.5, borderColor: dashboardPalette.panelBorder, bgcolor: dashboardPalette.panel }}>
+              <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
+                <Chip
+                  label={item.category}
+                  size="small"
+                  sx={{
+                    bgcolor:
+                      item.severity === 'high'
+                        ? 'rgba(224,79,95,0.15)'
+                        : item.severity === 'medium'
+                          ? 'rgba(255,138,76,0.15)'
+                          : dashboardPalette.brandSoft,
+                    color:
+                      item.severity === 'high'
+                        ? '#e04f5f'
+                        : item.severity === 'medium'
+                          ? dashboardPalette.accentOrange
+                          : dashboardPalette.brand,
+                    fontWeight: 600,
+                  }}
+                />
+                <Typography variant="caption" sx={{ color: dashboardPalette.textMuted }}>
+                  {item.severity.toUpperCase()}
                 </Typography>
               </Box>
-              <Box display="flex" gap={2} sx={{ color: dashboardPalette.textSecondary }}>
-                <Box display="flex" alignItems="center" gap={1}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: dashboardPalette.brand }} />
-                  <Typography variant="caption">Actual</Typography>
-                </Box>
-                <Box display="flex" alignItems="center" gap={1}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: dashboardPalette.textMuted }} />
-                  <Typography variant="caption">Forecast</Typography>
-                </Box>
+              <Typography variant="body2" sx={{ mb: 1.5, color: dashboardPalette.textPrimary }}>{item.title}</Typography>
+              <Box display="flex" gap={1}>
+                <Button size="small" variant="contained" sx={{ borderRadius: 2, fontWeight: 600, textTransform: 'none' }}>Resolve</Button>
+                <Button size="small" variant="outlined" sx={{ borderRadius: 2, fontWeight: 600, textTransform: 'none' }}>Assign</Button>
+                <Button size="small" variant="outlined" sx={{ borderRadius: 2, fontWeight: 600, textTransform: 'none' }}>View details</Button>
               </Box>
-            </Box>
-            <ResponsiveContainer width="100%" height="80%">
-              <AreaChart data={salesData}>
-                <defs>
-                  <linearGradient id="actualFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={dashboardPalette.brand} stopOpacity={0.35} />
-                    <stop offset="95%" stopColor={dashboardPalette.brand} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#edf0f7" />
-                <XAxis dataKey="week" stroke={dashboardPalette.textMuted} tick={{ fontSize: 12 }} />
-                <YAxis stroke={dashboardPalette.textMuted} tick={{ fontSize: 12 }} />
-                <Tooltip
-                  contentStyle={{ background: dashboardPalette.panel, border: `1px solid ${dashboardPalette.panelBorder}` }}
-                />
-                <Area type="monotone" dataKey="actual" stroke={dashboardPalette.brand} fill="url(#actualFill)" strokeWidth={2} />
-                <Line
-                  type="monotone"
-                  dataKey="forecast"
-                  stroke={dashboardPalette.textMuted}
-                  strokeDasharray="4 4"
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </Paper>
-        </Grid>
+            </Paper>
+          ))}
+        </Box>
+      </Drawer>
 
-        <Grid item xs={12} md={4}>
-          <Paper
-            sx={{
-              p: 3,
-              height: 360,
-              background: dashboardPalette.panel,
-              border: `1px solid ${dashboardPalette.panelBorder}`,
-              color: dashboardPalette.textPrimary,
-              boxShadow: '0 16px 30px rgba(20, 34, 74, 0.08)',
-            }}
-          >
-            <Typography variant="h6" gutterBottom>
-              Sales by Category
-            </Typography>
-            <Typography variant="body2" sx={{ color: dashboardPalette.textSecondary, mb: 2 }}>
-              Distribution across core sectors
-            </Typography>
-            <ResponsiveContainer width="100%" height="70%">
-              <PieChart>
-                <Pie
-                  data={categoryData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={70}
-                  outerRadius={95}
-                  dataKey="value"
-                  paddingAngle={3}
-                >
-                  {categoryData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-            <Box display="flex" justifyContent="space-between" mt={2}>
-              {categoryData.map((entry) => (
-                <Box key={entry.name} display="flex" alignItems="center" gap={1}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: entry.color }} />
-                  <Typography variant="caption" sx={{ color: dashboardPalette.textSecondary }}>
-                    {entry.name}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          </Paper>
-        </Grid>
-      </Grid>
-
-      {/* Alerts + KPIs */}
-      <Grid container spacing={3} mt={2}>
-        <Grid item xs={12} md={7}>
-          <Paper
-            sx={{
-              p: 3,
-              background: dashboardPalette.panel,
-              border: `1px solid ${dashboardPalette.panelBorder}`,
-              color: dashboardPalette.textPrimary,
-              boxShadow: '0 16px 30px rgba(20, 34, 74, 0.08)',
-            }}
-          >
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-              <Typography variant="h6">Critical Alerts</Typography>
-              <Chip
-                label="View All Alerts"
-                size="small"
-                sx={{ bgcolor: dashboardPalette.brandSoft, color: dashboardPalette.brand, fontWeight: 600 }}
-              />
-            </Box>
-            {alerts.map((alert) => (
-              <AlertItem key={alert.title} {...alert} />
-            ))}
-          </Paper>
-        </Grid>
-        <Grid item xs={12} md={5}>
-          <Paper
-            sx={{
-              p: 3,
-              background: dashboardPalette.panel,
-              border: `1px solid ${dashboardPalette.panelBorder}`,
-              color: dashboardPalette.textPrimary,
-              boxShadow: '0 16px 30px rgba(20, 34, 74, 0.08)',
-            }}
-          >
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-              <Typography variant="h6">Key Performance Indicators</Typography>
-              <Chip
-                label="Current Quarter"
-                size="small"
-                sx={{ bgcolor: dashboardPalette.panelSoft, color: dashboardPalette.textSecondary, fontWeight: 600 }}
-              />
-            </Box>
-            {kpis.map((kpi) => (
-              <KpiRow key={kpi.label} {...kpi} />
-            ))}
-          </Paper>
-        </Grid>
-      </Grid>
+      <Dialog
+        open={addWidgetOpen}
+        onClose={() => setAddWidgetOpen(false)}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{
+          sx: {
+            bgcolor: dashboardPalette.panel,
+            border: `1px solid ${dashboardPalette.panelBorder}`,
+          },
+        }}
+      >
+        <DialogTitle>Add Widget</DialogTitle>
+        <DialogContent>
+          <FormControl fullWidth sx={{ mt: 1.5 }}>
+            <InputLabel>Metric selector</InputLabel>
+            <Select value={newWidgetType} label="Metric selector" onChange={(e) => setNewWidgetType(e.target.value)}>
+              <MenuItem value="salesOverview">Sales overview</MenuItem>
+              <MenuItem value="comparison">Revenue/orders/profit</MenuItem>
+              <MenuItem value="inventoryHealth">Inventory health</MenuItem>
+              <MenuItem value="supplierSnapshot">Supplier snapshot</MenuItem>
+              <MenuItem value="customerEngagement">Customer engagement</MenuItem>
+              <MenuItem value="geoHeatmap">Geo heatmap</MenuItem>
+              <MenuItem value="quickImport">Quick import</MenuItem>
+            </Select>
+          </FormControl>
+          <FormControl fullWidth sx={{ mt: 2 }}>
+            <InputLabel>Chart type</InputLabel>
+            <Select value={newWidgetChart} label="Chart type" onChange={(e) => setNewWidgetChart(e.target.value)}>
+              <MenuItem value="line">Line</MenuItem>
+              <MenuItem value="bar">Bar</MenuItem>
+              <MenuItem value="area">Area</MenuItem>
+              <MenuItem value="donut">Donut</MenuItem>
+            </Select>
+          </FormControl>
+          <FormControl fullWidth sx={{ mt: 2 }}>
+            <InputLabel>Time range</InputLabel>
+            <Select value={newWidgetRange} label="Time range" onChange={(e) => setNewWidgetRange(e.target.value)}>
+              <MenuItem value="7">7 days</MenuItem>
+              <MenuItem value="30">30 days</MenuItem>
+              <MenuItem value="90">90 days</MenuItem>
+            </Select>
+          </FormControl>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setAddWidgetOpen(false)} sx={{ borderRadius: 2, fontWeight: 600, textTransform: 'none' }}>Cancel</Button>
+          <Button onClick={handleAddWidget} variant="contained" sx={{ borderRadius: 2, fontWeight: 600, textTransform: 'none' }}>Add</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

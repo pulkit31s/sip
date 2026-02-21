@@ -490,6 +490,8 @@ function DynamicPricing() {
     <Box
       sx={{
         minHeight: '100%',
+        width: '100%',
+        boxSizing: 'border-box',
         background: pricingPalette.bg,
         color: pricingPalette.textPrimary,
         borderRadius: 3,

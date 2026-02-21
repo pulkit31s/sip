@@ -52,6 +52,8 @@ function Profile() {
     <Box
       sx={{
         minHeight: '100%',
+        width: '100%',
+        boxSizing: 'border-box',
         background: profilePalette.bg,
         color: profilePalette.textPrimary,
         borderRadius: 3,
